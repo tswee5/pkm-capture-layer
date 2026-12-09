@@ -96,6 +96,12 @@ Manual captures go through `lib/linkMetadata.ts` (best-effort og:title/descripti
   the same package version. If a similar "protected property" TS error shows
   up on a shared `lib/*.ts` file again, this is why.
 
+### Open design question: AI framework notes (Drive) ↔ this app
+Undecided as of 2026-12-08, nothing built yet. The full context of that
+scoping conversation (goal, constraints, options A–D, recommendation) is
+in `docs/ai-framework-sync-plan.md`. Read it first if the user brings up
+their AI notes, mental model, reading list, or syncing with Google Drive.
+
 ### MCP server for AI-agent access
 `mcp-server/` is a standalone (not bundled into the Next.js app) MCP server over stdio, for Claude Desktop/Code or any other *local* MCP client. It needs its own `SUPABASE_SERVICE_ROLE_KEY` in `mcp-server/.env` (see `mcp-server/README.md`) — this was blank for a while but is populated now (confirmed working as of 2026-11-16, resolves to `pkmcapturelayer@gmail.com` with real data in ~instant time). The main Next.js app never needed this key itself, since it only ever uses the anon key + RLS.
 
