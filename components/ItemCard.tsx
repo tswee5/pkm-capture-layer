@@ -83,9 +83,7 @@ export function ItemCard({
 
   return (
     <div
-      className={`group flex gap-4 rounded-xl border border-border bg-surface p-4 transition-colors hover:border-text-secondary/30 sm:p-5 ${
-        isRead ? "opacity-60 hover:opacity-100" : ""
-      }`}
+      className="group flex gap-4 rounded-xl border border-border bg-surface p-4 transition-colors hover:border-text-secondary/30 sm:p-5"
     >
       {!isTweet && article.og_image_url && (
         <a

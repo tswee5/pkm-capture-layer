@@ -65,7 +65,9 @@ link moves to the day it was last captured) via `lib/feedDates.ts` `groupByDay()
 (tested in `tests/lib/feedDates.test.ts`). Each day gets a sticky divider ("Today",
 "Yesterday", "Tue, Dec 8", year added for prior years) with an item count; each month
 gets a heading with an `id="month-YYYY-MM"` anchor, and a "Jump to" row of month chips
-(shown when the feed spans 2+ months) scrolls to them. Read cards render dimmed. Titles are editable via the
+(shown when the feed spans 2+ months) scrolls to them.
+
+Read cards are **not** dimmed (user request 2026-12-14) — the green ✓ Read button is the only read indicator. Titles are editable via the
 pencil next to the title (always visible on mobile, on hover on desktop) or
 ⋯ → Edit title; the MCP `update_saved_item` tool also takes `title` and `read`,
 and `search_saved_items` now covers bookmarks and accepts `read`.
