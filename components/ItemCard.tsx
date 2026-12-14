@@ -7,8 +7,13 @@ import { TweetContent } from "@/components/TweetContent";
 import { decodeHtmlEntities } from "@/lib/htmlEntities";
 
 export const READING_MODE_LABELS: Record<DepthFlag, string> = {
-  surface: "Reference",
+  surface: "Surface",
   deep: "Deep Dive",
+};
+
+export const READING_MODE_HINTS: Record<DepthFlag, string> = {
+  surface: "Surface — skim or discuss in chat",
+  deep: "Deep Dive — read fully / dig in",
 };
 
 function formatSavedDate(dateStr: string): string {
@@ -319,9 +324,10 @@ export function ItemCard({
               {isRead ? "Read" : "Unread"}
             </button>
             <div className="flex overflow-hidden rounded-md border border-border">
-              {(["surface", "deep"] as DepthFlag[]).map((mode) => (
+              {(["deep", "surface"] as DepthFlag[]).map((mode) => (
                 <button
                   key={mode}
+                  title={READING_MODE_HINTS[mode]}
                   onClick={() => onSetReadingMode(article.depth_flag === mode ? null : mode)}
                   className={`min-h-[28px] px-2 py-1 text-xs font-medium transition-colors ${
                     article.depth_flag === mode

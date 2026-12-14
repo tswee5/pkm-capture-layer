@@ -1,6 +1,6 @@
 export type Source = "tldr" | "tldr_ai" | "twitter" | "manual";
 // DB values are the historical "surface"/"deep" strings; the UI presents them
-// as "Reference" / "Deep Dive" (see READING_MODE_LABELS in components/ItemCard.tsx).
+// as "Surface" / "Deep Dive" (see READING_MODE_LABELS in components/ItemCard.tsx).
 export type DepthFlag = "surface" | "deep";
 export type Status = "pending" | "keep" | "purge";
 export type TweetType = "like" | "bookmark";

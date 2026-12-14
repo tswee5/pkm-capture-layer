@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { ItemCard } from "@/components/ItemCard";
 import { QuickCapture } from "@/components/QuickCapture";
-import { FilterBar } from "@/components/FilterBar";
+import { FilterBar, type DepthFilter, type ReadFilter } from "@/components/FilterBar";
+import { groupByDay } from "@/lib/feedDates";
 import type { Article, DepthFlag, Topic } from "@/types";
 
 interface DashboardClientProps {
@@ -15,9 +16,9 @@ export function DashboardClient({ userEmail }: DashboardClientProps) {
   const [articles, setArticles] = useState<Article[]>([]);
   const [tags, setTags] = useState<Topic[]>([]);
   const [selectedTagId, setSelectedTagId] = useState<string | null>(null);
-  const [readingMode, setReadingMode] = useState<DepthFlag | null>(null);
+  const [depthFilter, setDepthFilter] = useState<DepthFilter>("all");
   const [search, setSearch] = useState("");
-  const [unreadOnly, setUnreadOnly] = useState(false);
+  const [readFilter, setReadFilter] = useState<ReadFilter>("all");
   const [syncState, setSyncState] = useState<"idle" | "syncing" | "error" | "disconnected">("idle");
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
@@ -30,12 +31,12 @@ export function DashboardClient({ userEmail }: DashboardClientProps) {
 
   const loadArticles = useCallback(async () => {
     const params = new URLSearchParams({ feed: "1" });
-    if (readingMode) params.set("depth_flag", readingMode);
-    if (unreadOnly) params.set("read", "unread");
+    if (depthFilter !== "all") params.set("depth_flag", depthFilter);
+    if (readFilter !== "all") params.set("read", readFilter);
     if (search.trim()) params.set("q", search.trim());
     const res = await fetch(`/api/articles?${params.toString()}`);
     if (res.ok) setArticles(await res.json());
-  }, [readingMode, search, unreadOnly]);
+  }, [depthFilter, search, readFilter]);
 
   const loadTags = useCallback(async () => {
     const res = await fetch("/api/topics");
@@ -237,9 +238,28 @@ export function DashboardClient({ userEmail }: DashboardClientProps) {
     window.location.href = "/";
   };
 
-  const visibleArticles = selectedTagId
-    ? articles.filter((a) => (a.topics ?? []).some((t) => t.id === selectedTagId))
-    : articles;
+  // Filters are applied server-side on load; re-apply them here so toggling an
+  // item's read state / depth from its card drops it out of a filtered view
+  // immediately instead of on the next reload.
+  const visibleArticles = articles.filter((a) => {
+    if (selectedTagId && !(a.topics ?? []).some((t) => t.id === selectedTagId)) return false;
+    if (readFilter === "unread" && a.read_at) return false;
+    if (readFilter === "read" && !a.read_at) return false;
+    if (depthFilter === "none" && a.depth_flag) return false;
+    if ((depthFilter === "deep" || depthFilter === "surface") && a.depth_flag !== depthFilter) return false;
+    return true;
+  });
+
+  // Date markers follow the feed's sort key (last_captured_at), so a
+  // re-shared link shows under the day it was last captured.
+  const { days, months } = useMemo(
+    () => groupByDay(visibleArticles, (a) => a.last_captured_at ?? a.created_at),
+    [visibleArticles],
+  );
+
+  const jumpToMonth = (monthKey: string) => {
+    document.getElementById(`month-${monthKey}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   return (
     <div className="mx-auto flex min-h-screen max-w-2xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
@@ -278,21 +298,56 @@ export function DashboardClient({ userEmail }: DashboardClientProps) {
         tags={tags}
         selectedTagId={selectedTagId}
         onSelectTag={setSelectedTagId}
-        readingMode={readingMode}
-        onSelectReadingMode={setReadingMode}
-        unreadOnly={unreadOnly}
-        onToggleUnreadOnly={() => setUnreadOnly((v) => !v)}
+        depthFilter={depthFilter}
+        onDepthFilterChange={setDepthFilter}
+        readFilter={readFilter}
+        onReadFilterChange={setReadFilter}
       />
+
+      {months.length > 1 && (
+        <nav aria-label="Jump to month" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+          <span className="shrink-0 self-center text-[11px] font-medium uppercase tracking-wide text-text-secondary">
+            Jump to
+          </span>
+          {months.map((m) => (
+            <button
+              key={m.key}
+              onClick={() => jumpToMonth(m.key)}
+              className="min-h-[28px] shrink-0 rounded-full border border-border px-2.5 py-0.5 text-xs text-text-secondary hover:text-text-primary"
+            >
+              {m.label}
+              <span className="ml-1 opacity-60">{m.count}</span>
+            </button>
+          ))}
+        </nav>
+      )}
 
       <main className="flex flex-col gap-3">
         {loading ? (
           <p className="text-sm text-text-secondary">Loading...</p>
         ) : visibleArticles.length === 0 ? (
           <p className="text-sm text-text-secondary">
-            Nothing saved yet — paste a link above to get started.
+            {articles.length === 0 && readFilter === "all" && depthFilter === "all" && !search.trim()
+              ? "Nothing saved yet — paste a link above to get started."
+              : "Nothing matches these filters."}
           </p>
         ) : (
-          visibleArticles.map((article) => (
+          days.map((day) => (
+            <section key={day.key} className="flex flex-col gap-3">
+              {day.startsMonth && (
+                <h2
+                  id={`month-${day.monthKey}`}
+                  className="scroll-mt-4 pt-3 text-base font-semibold tracking-tight text-text-primary first:pt-0"
+                >
+                  {day.monthLabel}
+                </h2>
+              )}
+              <div className="sticky top-0 z-10 -mx-1 flex items-center gap-2 bg-bg/90 px-1 py-1.5 backdrop-blur">
+                <span className="text-xs font-semibold text-text-primary">{day.label}</span>
+                <span className="text-xs text-text-secondary">· {day.items.length}</span>
+                <span className="h-px flex-1 bg-border" />
+              </div>
+              {day.items.map((article) => (
             <ItemCard
               key={article.id}
               article={article}
@@ -306,6 +361,8 @@ export function DashboardClient({ userEmail }: DashboardClientProps) {
               onDelete={() => handleDelete(article.id)}
               onDeleteHighlight={(highlightId) => handleDeleteHighlight(article.id, highlightId)}
             />
+              ))}
+            </section>
           ))
         )}
       </main>

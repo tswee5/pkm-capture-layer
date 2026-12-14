@@ -3,16 +3,66 @@
 import type { DepthFlag, Topic } from "@/types";
 import { READING_MODE_LABELS } from "@/components/ItemCard";
 
+export type ReadFilter = "all" | "unread" | "read";
+// "none" = no reading mode chosen yet.
+export type DepthFilter = "all" | DepthFlag | "none";
+
 interface FilterBarProps {
   search: string;
   onSearchChange: (value: string) => void;
   tags: Topic[];
   selectedTagId: string | null;
   onSelectTag: (tagId: string | null) => void;
-  readingMode: DepthFlag | null;
-  onSelectReadingMode: (mode: DepthFlag | null) => void;
-  unreadOnly: boolean;
-  onToggleUnreadOnly: () => void;
+  depthFilter: DepthFilter;
+  onDepthFilterChange: (value: DepthFilter) => void;
+  readFilter: ReadFilter;
+  onReadFilterChange: (value: ReadFilter) => void;
+}
+
+interface SegmentOption<T extends string> {
+  value: T;
+  label: string;
+  activeClass?: string;
+}
+
+function Segmented<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: SegmentOption<T>[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div className="flex items-center gap-2">
+      <span className="w-12 shrink-0 text-[11px] font-medium uppercase tracking-wide text-text-secondary">
+        {label}
+      </span>
+      <div role="radiogroup" aria-label={label} className="flex overflow-hidden rounded-lg border border-border">
+        {options.map((opt) => {
+          const active = value === opt.value;
+          return (
+            <button
+              key={opt.value}
+              role="radio"
+              aria-checked={active}
+              onClick={() => onChange(opt.value)}
+              className={`min-h-[32px] px-3 py-1 text-xs font-medium transition-colors ${
+                active
+                  ? (opt.activeClass ?? "bg-text-primary text-bg")
+                  : "text-text-secondary hover:text-text-primary"
+              }`}
+            >
+              {opt.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
 }
 
 export function FilterBar({
@@ -21,10 +71,10 @@ export function FilterBar({
   tags,
   selectedTagId,
   onSelectTag,
-  readingMode,
-  onSelectReadingMode,
-  unreadOnly,
-  onToggleUnreadOnly,
+  depthFilter,
+  onDepthFilterChange,
+  readFilter,
+  onReadFilterChange,
 }: FilterBarProps) {
   return (
     <div className="flex flex-col gap-2.5">
@@ -34,63 +84,49 @@ export function FilterBar({
         placeholder="Search your saved items..."
         className="min-h-[40px] w-full rounded-lg border border-border bg-surface px-3 text-base text-text-primary outline-none focus:border-accent"
       />
-      <div className="flex flex-wrap items-center gap-1.5">
-        <button
-          onClick={() => onSelectReadingMode(null)}
-          className={`min-h-[32px] rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-            readingMode === null
-              ? "bg-text-primary text-bg"
-              : "border border-border text-text-secondary hover:text-text-primary"
-          }`}
-        >
-          All
-        </button>
-        {(["surface", "deep"] as DepthFlag[]).map((mode) => (
-          <button
-            key={mode}
-            onClick={() => onSelectReadingMode(readingMode === mode ? null : mode)}
-            className={`min-h-[32px] rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-              readingMode === mode
-                ? mode === "deep"
-                  ? "bg-deep text-white"
-                  : "bg-accent text-white"
-                : "border border-border text-text-secondary hover:text-text-primary"
-            }`}
-          >
-            {READING_MODE_LABELS[mode]}
-          </button>
-        ))}
 
-        <span className="mx-1 h-4 w-px bg-border" />
-        <button
-          onClick={onToggleUnreadOnly}
-          aria-pressed={unreadOnly}
-          className={`min-h-[32px] rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-            unreadOnly
-              ? "bg-text-primary text-bg"
-              : "border border-border text-text-secondary hover:text-text-primary"
-          }`}
-        >
-          Unread
-        </button>
-
-        {tags.length > 0 && <span className="mx-1 h-4 w-px bg-border" />}
-
-        {tags.map((tag) => (
-          <button
-            key={tag.id}
-            onClick={() => onSelectTag(selectedTagId === tag.id ? null : tag.id)}
-            className={`min-h-[32px] rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-              selectedTagId === tag.id
-                ? "bg-text-primary text-bg"
-                : "border border-border text-text-secondary hover:text-text-primary"
-            }`}
-          >
-            {tag.name}
-            <span className="ml-1 opacity-60">{tag.article_count ?? 0}</span>
-          </button>
-        ))}
+      <div className="flex flex-wrap gap-x-5 gap-y-2">
+        <Segmented<ReadFilter>
+          label="Status"
+          value={readFilter}
+          onChange={onReadFilterChange}
+          options={[
+            { value: "all", label: "All" },
+            { value: "unread", label: "Unread" },
+            { value: "read", label: "Read", activeClass: "bg-keep text-white" },
+          ]}
+        />
+        <Segmented<DepthFilter>
+          label="Depth"
+          value={depthFilter}
+          onChange={onDepthFilterChange}
+          options={[
+            { value: "all", label: "All" },
+            { value: "deep", label: READING_MODE_LABELS.deep, activeClass: "bg-deep text-white" },
+            { value: "surface", label: READING_MODE_LABELS.surface, activeClass: "bg-accent text-white" },
+            { value: "none", label: "Unsorted" },
+          ]}
+        />
       </div>
+
+      {tags.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {tags.map((tag) => (
+            <button
+              key={tag.id}
+              onClick={() => onSelectTag(selectedTagId === tag.id ? null : tag.id)}
+              className={`min-h-[32px] rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                selectedTagId === tag.id
+                  ? "bg-text-primary text-bg"
+                  : "border border-border text-text-secondary hover:text-text-primary"
+              }`}
+            >
+              {tag.name}
+              <span className="ml-1 opacity-60">{tag.article_count ?? 0}</span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

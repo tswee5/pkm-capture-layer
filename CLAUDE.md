@@ -3,7 +3,7 @@
 # PKM Capture Layer — Standing Orders
 
 ## What this app is
-A personal save-for-later / inventory tool, Sublime.app-inspired. The primary (and as of 2026-11-09, only UI-surfaced) journey is: paste a link, optionally add a note, assign tags, done. There is no triage gate — nothing added is treated as noise, so there's no keep/purge decision to make. The one classification that survived is reading mode (DB column `depth_flag`, values `surface`/`deep`) relabeled in the UI as **Reference** vs **Deep Dive**.
+A personal save-for-later / inventory tool, Sublime.app-inspired. The primary (and as of 2026-11-09, only UI-surfaced) journey is: paste a link, optionally add a note, assign tags, done. There is no triage gate — nothing added is treated as noise, so there's no keep/purge decision to make. The one classification that survived is reading mode (DB column `depth_flag`, values `surface`/`deep`) relabeled in the UI as **Surface** vs **Deep Dive** (was "Reference" until 2026-12-14; Surface = skim / engage via chat). The MCP tools still use `reference`/`deep_dive` as their enum values — that's an API contract, don't rename it.
 
 The dashboard (`app/dashboard/DashboardClient.tsx`) is a single unified feed, not tabs: a persistent `QuickCapture` bar at the top (URL + inline note/tag/reading-mode entry), a `FilterBar` (search + reading-mode chips + tag chips), and a list of `ItemCard`s. `TagPicker` is the shared tag-assign dropdown used by both. The feed queries manual items plus X bookmarks (never likes) — see "X (Twitter) bookmarks are back in the feed" below.
 
@@ -52,8 +52,20 @@ them.
 ### Read state + title editing
 `articles.read_at` (null = unread; migration 0008). Toggled per card
 (`○ Unread` / `✓ Read` in the footer, or the ⋯ menu), via
-`/api/articles/triage` `{ read: boolean }`; "Unread" chip in `FilterBar` filters
-with `?read=unread`. Read cards render dimmed. Titles are editable via the
+`/api/articles/triage` `{ read: boolean }`; `FilterBar` has two segmented toggles (2026-12-14):
+**Status** All / Unread / Read (`?read=unread|read`) and **Depth** All / Deep Dive /
+Surface / Unsorted (`?depth_flag=deep|surface|none`; `none` = `depth_flag is null`).
+Combined, they answer "deep dives I've done" (Read + Deep Dive) vs "want to deep dive"
+(Unread + Deep Dive). The client re-applies both filters locally so toggling a card
+drops it out of a filtered view immediately.
+
+### Timeline date markers (2026-12-14)
+The feed is grouped by local day of `last_captured_at` (the sort key — a re-shared
+link moves to the day it was last captured) via `lib/feedDates.ts` `groupByDay()`
+(tested in `tests/lib/feedDates.test.ts`). Each day gets a sticky divider ("Today",
+"Yesterday", "Tue, Dec 8", year added for prior years) with an item count; each month
+gets a heading with an `id="month-YYYY-MM"` anchor, and a "Jump to" row of month chips
+(shown when the feed spans 2+ months) scrolls to them. Read cards render dimmed. Titles are editable via the
 pencil next to the title (always visible on mobile, on hover on desktop) or
 ⋯ → Edit title; the MCP `update_saved_item` tool also takes `title` and `read`,
 and `search_saved_items` now covers bookmarks and accepts `read`.

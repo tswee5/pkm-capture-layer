@@ -54,7 +54,10 @@ export async function GET(request: Request) {
   if (tweetType) {
     query = query.eq("tweet_type", tweetType);
   }
-  if (depthFlag) {
+  // depth_flag=none = items with no reading mode chosen yet ("Unsorted").
+  if (depthFlag === "none") {
+    query = query.is("depth_flag", null);
+  } else if (depthFlag) {
     query = query.eq("depth_flag", depthFlag);
   }
   if (search) {
