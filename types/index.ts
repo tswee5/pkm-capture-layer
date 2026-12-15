@@ -1,4 +1,4 @@
-export type Source = "tldr" | "tldr_ai" | "twitter" | "manual";
+export type Source = "tldr" | "tldr_ai" | "twitter" | "manual" | "note";
 // DB values are the historical "surface"/"deep" strings; the UI presents them
 // as "Surface" / "Deep Dive" (see READING_MODE_LABELS in components/ItemCard.tsx).
 export type DepthFlag = "surface" | "deep";
@@ -51,6 +51,7 @@ export interface Article {
   last_captured_at: string;
   highlights_text: string | null;
   read_at: string | null;
+  note_edited_at: string | null;
   topics?: Topic[];
   highlights?: Highlight[];
 }

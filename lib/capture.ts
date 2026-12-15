@@ -140,7 +140,7 @@ async function resolveTagNames(supabase: SupabaseLike, userId: string, names: st
   return ids;
 }
 
-async function applyTags(
+export async function applyTags(
   supabase: SupabaseLike,
   userId: string,
   articleId: string,
@@ -180,7 +180,7 @@ async function insertHighlight(
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function fetchFullArticle(supabase: SupabaseLike, id: string): Promise<any> {
+export async function fetchFullArticle(supabase: SupabaseLike, id: string): Promise<any> {
   const { data, error } = await supabase
     .from("articles")
     .select("*, article_topics(topic:topics(*)), highlights(id, text, created_at)")

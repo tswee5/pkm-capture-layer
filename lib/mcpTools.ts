@@ -14,6 +14,7 @@
 
 import { captureItem } from "./capture";
 import { decodeHtmlEntities } from "./htmlEntities";
+import { ARTICLES_FILTER, createNote, FEED_FILTER, updateNote } from "./notes";
 import type { SupabaseLike } from "./capture";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -48,7 +49,7 @@ interface ItemRow {
 function summarize(row: ItemRow) {
   return {
     id: row.id,
-    kind: row.source === "twitter" ? "x_bookmark" : "link",
+    kind: row.source === "twitter" ? "x_bookmark" : row.source === "note" ? "note" : "link",
     title: decodeHtmlEntities(row.headline),
     url: row.link,
     domain: row.domain,
@@ -128,25 +129,29 @@ export function registerPkmTools(server: McpServerLike, supabase: SupabaseLike, 
     {
       title: "Search saved items",
       description:
-        "Search the user's saved items — links they added themselves plus their X (Twitter) bookmarks — by title, notes, description, extracted page/tweet text, and quotes. Optionally filter by tag name, reading mode, or read status. Newest first.",
+        "Search the user's saved items — links they added themselves, their X (Twitter) bookmarks, and standalone notes they wrote (kind \"note\", with the Markdown body in `notes`) — by title, notes, description, extracted page/tweet text, and quotes. Optionally filter by tag name, reading mode, or read status. Newest first.",
       inputSchema: {
         query: z.string().optional().describe("Free-text search query"),
         tag: z.string().optional().describe("Exact tag name to filter by"),
         reading_mode: z.enum(["reference", "deep_dive"]).optional(),
         read: z.boolean().optional().describe("true = only items marked read, false = only unread"),
+        kind: z.enum(["article", "note"]).optional().describe("article = only links and bookmarks, note = only standalone notes"),
         limit: z.number().int().min(1).max(100).optional().default(20),
       },
       annotations: { readOnlyHint: true },
     },
-    async ({ query, tag, reading_mode, read, limit }: { query?: string; tag?: string; reading_mode?: "reference" | "deep_dive"; read?: boolean; limit?: number }) => {
+    async ({ query, tag, reading_mode, read, kind, limit }: { query?: string; tag?: string; reading_mode?: "reference" | "deep_dive"; read?: boolean; kind?: "article" | "note"; limit?: number }) => {
       let q = supabase
         .from("articles")
         .select(ITEM_SELECT)
         .eq("user_id", userId)
-        .or("source.eq.manual,and(source.eq.twitter,tweet_type.eq.bookmark)")
         .order("last_captured_at", { ascending: false })
         .order("created_at", { foreignTable: "highlights", ascending: true })
         .limit(limit ?? 20);
+
+      // Notes have no read state or reading mode, so those filters skip them.
+      if (kind === "note") q = q.eq("source", "note");
+      else q = q.or(kind === "article" || reading_mode || read !== undefined ? ARTICLES_FILTER : FEED_FILTER);
 
       if (query) q = q.textSearch("search_vector", query, { type: "websearch" });
       if (reading_mode) q = q.eq("depth_flag", reading_mode === "deep_dive" ? "deep" : "surface");
@@ -247,6 +252,26 @@ export function registerPkmTools(server: McpServerLike, supabase: SupabaseLike, 
   );
 
   server.registerTool(
+    "create_note",
+    {
+      title: "Create a note",
+      description:
+        "Save a standalone note (not attached to a link) to the user's Capture app. The body is Markdown. Use capture_saved_item instead when there is a URL to save.",
+      inputSchema: {
+        body: z.string().min(1).describe("Note text, in Markdown"),
+        title: z.string().optional().describe("Defaults to the first line of the body"),
+        tags: z.array(z.string()).optional().describe("Tag names; created if they don't already exist"),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+    },
+    async ({ body, title, tags }: { body: string; title?: string; tags?: string[] }) => {
+      const note = await createNote(supabase, userId, { body, title, tag_names: tags });
+      const row = await fetchFullItem(supabase, userId, note.id);
+      return { content: [{ type: "text", text: JSON.stringify(summarize(row), null, 2) }] };
+    },
+  );
+
+  server.registerTool(
     "tag_saved_item",
     {
       title: "Tag a saved item",
@@ -272,7 +297,7 @@ export function registerPkmTools(server: McpServerLike, supabase: SupabaseLike, 
     "update_saved_item",
     {
       title: "Update a saved item's title, notes, reading mode, or read status",
-      description: "Change the title, personal note, reading mode, and/or read status of an existing saved item. Omit a field to leave it unchanged.",
+      description: "Change the title, personal note, reading mode, and/or read status of an existing saved item. Omit a field to leave it unchanged. For a standalone note (kind \"note\"), `notes` replaces the whole Markdown body, so read the note first; reading mode and read status don't apply.",
       inputSchema: {
         id: z.string(),
         title: z.string().min(1).optional(),
@@ -295,6 +320,12 @@ export function registerPkmTools(server: McpServerLike, supabase: SupabaseLike, 
       notes?: string;
       reading_mode?: "reference" | "deep_dive" | null;
     }) => {
+      const current = await fetchFullItem(supabase, userId, id);
+      if (current.source === "note") {
+        await updateNote(supabase, userId, id, { title, body: notes });
+        const note = await fetchFullItem(supabase, userId, id);
+        return { content: [{ type: "text", text: JSON.stringify(summarize(note), null, 2) }] };
+      }
       const update: Record<string, unknown> = {};
       if (title !== undefined && title.trim()) update.headline = title.trim();
       if (read !== undefined) update.read_at = read ? new Date().toISOString() : null;

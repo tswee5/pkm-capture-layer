@@ -49,6 +49,25 @@ them.
   every refresh. If sync starts failing with a refresh error, the header shows
   "Reconnect X" → `/api/auth/twitter`.
 
+### Standalone notes in the feed (2026-12-14)
+Per user request, the feed also holds notes they write in the app, mixed in with links.
+- A note is an `articles` row with `source = 'note'`, `link` null, and its **Markdown
+  body in `personal_notes`** (migration 0009), so tags, search and delete work unchanged.
+- `lib/notes.ts` (`createNote`/`updateNote`) is the **only** place notes are written:
+  `/api/notes`, `/api/notes/[id]` and the MCP tools all call it. It also exports
+  `FEED_FILTER`/`ARTICLES_FILTER`, the shared definition of what the feed shows.
+- Title is optional. Without one, `headline` is derived from the first line of the body
+  (`lib/noteTitle.ts`) and the card hides it; it re-derives when the body changes.
+- Editing a note **keeps its place in the feed** (user decision): `updateNote` sets
+  `note_edited_at` and never touches `last_captured_at`.
+- Notes have no read state or depth. Any Status/Depth filter therefore hides them, and
+  those toggles disappear under **Show: Notes** (`?kind=article|note`; X bookmarks count
+  as articles).
+- `components/NoteEditor.tsx` is a Markdown textarea + toolbar (`lib/markdownEdit.ts`,
+  tested) with unsaved drafts in localStorage. Its controls sit above the text on
+  purpose, so a phone keyboard can't cover them. `NoteBody` renders via `react-markdown`.
+- MCP: `create_note`, plus `search_saved_items` `kind`, and `update_saved_item` edits notes.
+
 ### Read state + title editing
 `articles.read_at` (null = unread; migration 0008). Toggled per card
 (`○ Unread` / `✓ Read` in the footer, or the ⋯ menu), via

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { ARTICLES_FILTER, FEED_FILTER } from "@/lib/notes";
 
 export async function GET(request: Request) {
   const supabase = await createClient();
@@ -16,11 +17,15 @@ export async function GET(request: Request) {
   const depthFlag = searchParams.get("depth_flag");
   const search = searchParams.get("q");
   // feed=1 is the dashboard's unified feed: everything the user saved
-  // themselves — manual captures plus Twitter *bookmarks*. Liked tweets
+  // themselves — manual captures, Twitter *bookmarks*, and notes. Liked tweets
   // (tweet_type='like') may exist in the DB for the AI librarian but are
   // never shown here. TLDR rows stay excluded (dormant, see CLAUDE.md).
   const feed = searchParams.get("feed") === "1";
   const read = searchParams.get("read"); // "read" | "unread"
+  // Feed only: "note" = just notes, "article" = everything but notes. Notes
+  // have no read state or depth, so those filters imply "article".
+  const kind = searchParams.get("kind");
+  const articlesOnly = kind === "article" || !!read || !!depthFlag;
 
   let query = supabase
     .from("articles")
@@ -41,7 +46,9 @@ export async function GET(request: Request) {
   }
 
   if (feed) {
-    query = query.or("source.eq.manual,and(source.eq.twitter,tweet_type.eq.bookmark)");
+    query = kind === "note"
+      ? query.eq("source", "note")
+      : query.or(articlesOnly ? ARTICLES_FILTER : FEED_FILTER);
   }
   if (read === "unread") query = query.is("read_at", null);
   if (read === "read") query = query.not("read_at", "is", null);

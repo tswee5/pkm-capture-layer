@@ -1,6 +1,11 @@
 # AI framework notes ↔ Capture Layer: open design question
 
-Status: **undecided, nothing built yet.** Written 2026-12-08 at the end of a
+**Update 2026-12-14:** the sync is still undecided, but the app now has
+standalone Markdown notes in the feed (`lib/notes.ts`, see CLAUDE.md), and
+Claude can read and write them through the MCP connector. That covers
+"jot a thought at work" and gives options C and D an editor to build on.
+
+Status: **undecided, sync not built.** Written 2026-12-08 at the end of a
 scoping conversation so a later session (including a Claude Code cloud
 session) can pick this up without the original chat. Read this whole file
 before proposing anything; the user's preferences below were stated

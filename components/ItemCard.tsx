@@ -16,7 +16,7 @@ export const READING_MODE_HINTS: Record<DepthFlag, string> = {
   deep: "Deep Dive — read fully / dig in",
 };
 
-function formatSavedDate(dateStr: string): string {
+export function formatSavedDate(dateStr: string): string {
   const d = new Date(dateStr);
   const now = new Date();
   const isToday = d.toDateString() === now.toDateString();

@@ -3,6 +3,8 @@
 import type { DepthFlag, Topic } from "@/types";
 import { READING_MODE_LABELS } from "@/components/ItemCard";
 
+// "article" = links and X bookmarks; "note" = notes the user wrote.
+export type KindFilter = "all" | "article" | "note";
 export type ReadFilter = "all" | "unread" | "read";
 // "none" = no reading mode chosen yet.
 export type DepthFilter = "all" | DepthFlag | "none";
@@ -13,6 +15,8 @@ interface FilterBarProps {
   tags: Topic[];
   selectedTagId: string | null;
   onSelectTag: (tagId: string | null) => void;
+  kindFilter: KindFilter;
+  onKindFilterChange: (value: KindFilter) => void;
   depthFilter: DepthFilter;
   onDepthFilterChange: (value: DepthFilter) => void;
   readFilter: ReadFilter;
@@ -71,6 +75,8 @@ export function FilterBar({
   tags,
   selectedTagId,
   onSelectTag,
+  kindFilter,
+  onKindFilterChange,
   depthFilter,
   onDepthFilterChange,
   readFilter,
@@ -86,6 +92,19 @@ export function FilterBar({
       />
 
       <div className="flex flex-wrap gap-x-5 gap-y-2">
+        <Segmented<KindFilter>
+          label="Show"
+          value={kindFilter}
+          onChange={onKindFilterChange}
+          options={[
+            { value: "all", label: "All" },
+            { value: "article", label: "Articles" },
+            { value: "note", label: "Notes" },
+          ]}
+        />
+        {/* Notes have no read state or depth. */}
+        {kindFilter !== "note" && (
+          <>
         <Segmented<ReadFilter>
           label="Status"
           value={readFilter}
@@ -107,6 +126,8 @@ export function FilterBar({
             { value: "none", label: "Unsorted" },
           ]}
         />
+          </>
+        )}
       </div>
 
       {tags.length > 0 && (

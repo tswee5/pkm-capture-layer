@@ -4,7 +4,9 @@ import { useEffect, useMemo, useState, useCallback } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { ItemCard } from "@/components/ItemCard";
 import { QuickCapture } from "@/components/QuickCapture";
-import { FilterBar, type DepthFilter, type ReadFilter } from "@/components/FilterBar";
+import { NoteCard } from "@/components/NoteCard";
+import { NoteEditor, type NoteDraft } from "@/components/NoteEditor";
+import { FilterBar, type DepthFilter, type KindFilter, type ReadFilter } from "@/components/FilterBar";
 import { groupByDay } from "@/lib/feedDates";
 import type { Article, DepthFlag, Topic } from "@/types";
 
@@ -16,6 +18,9 @@ export function DashboardClient({ userEmail }: DashboardClientProps) {
   const [articles, setArticles] = useState<Article[]>([]);
   const [tags, setTags] = useState<Topic[]>([]);
   const [selectedTagId, setSelectedTagId] = useState<string | null>(null);
+  const [kindFilter, setKindFilter] = useState<KindFilter>("all");
+  // null = editor closed, "new" = new note, otherwise the note being edited.
+  const [editingNote, setEditingNote] = useState<Article | "new" | null>(null);
   const [depthFilter, setDepthFilter] = useState<DepthFilter>("all");
   const [search, setSearch] = useState("");
   const [readFilter, setReadFilter] = useState<ReadFilter>("all");
@@ -31,12 +36,15 @@ export function DashboardClient({ userEmail }: DashboardClientProps) {
 
   const loadArticles = useCallback(async () => {
     const params = new URLSearchParams({ feed: "1" });
-    if (depthFilter !== "all") params.set("depth_flag", depthFilter);
-    if (readFilter !== "all") params.set("read", readFilter);
+    if (kindFilter !== "all") params.set("kind", kindFilter);
+    if (kindFilter !== "note") {
+      if (depthFilter !== "all") params.set("depth_flag", depthFilter);
+      if (readFilter !== "all") params.set("read", readFilter);
+    }
     if (search.trim()) params.set("q", search.trim());
     const res = await fetch(`/api/articles?${params.toString()}`);
     if (res.ok) setArticles(await res.json());
-  }, [depthFilter, search, readFilter]);
+  }, [kindFilter, depthFilter, search, readFilter]);
 
   const loadTags = useCallback(async () => {
     const res = await fetch("/api/topics");
@@ -133,6 +141,32 @@ export function DashboardClient({ userEmail }: DashboardClientProps) {
       return true;
     } catch {
       showToast("Couldn't save that link — check your connection.", "error");
+      return false;
+    }
+  };
+
+  const handleSaveNote = async (draft: NoteDraft): Promise<boolean> => {
+    const existing = editingNote === "new" ? null : editingNote;
+    try {
+      const res = await fetch(existing ? `/api/notes/${existing.id}` : "/api/notes", {
+        method: existing ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(existing ? { title: draft.title, body: draft.body } : draft),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        showToast(`Couldn't save that note: ${body.error ?? res.statusText}`, "error");
+        return false;
+      }
+      const note: Article = await res.json();
+      setArticles((prev) =>
+        existing ? prev.map((a) => (a.id === note.id ? note : a)) : [note, ...prev],
+      );
+      showToast("Note saved", "success");
+      loadTags();
+      return true;
+    } catch {
+      showToast("Couldn't save that note — check your connection.", "error");
       return false;
     }
   };
@@ -243,6 +277,10 @@ export function DashboardClient({ userEmail }: DashboardClientProps) {
   // immediately instead of on the next reload.
   const visibleArticles = articles.filter((a) => {
     if (selectedTagId && !(a.topics ?? []).some((t) => t.id === selectedTagId)) return false;
+    if (a.source === "note") {
+      return kindFilter === "note" || (kindFilter === "all" && readFilter === "all" && depthFilter === "all");
+    }
+    if (kindFilter === "note") return false;
     if (readFilter === "unread" && a.read_at) return false;
     if (readFilter === "read" && !a.read_at) return false;
     if (depthFilter === "none" && a.depth_flag) return false;
@@ -292,12 +330,21 @@ export function DashboardClient({ userEmail }: DashboardClientProps) {
 
       <QuickCapture allTags={tags} onCreateTag={handleCreateTag} onCapture={handleCapture} />
 
+      <button
+        onClick={() => setEditingNote("new")}
+        className="-mt-2 min-h-[44px] rounded-xl border border-border bg-surface px-4 text-sm font-medium text-text-primary hover:border-accent"
+      >
+        + New note
+      </button>
+
       <FilterBar
         search={search}
         onSearchChange={setSearch}
         tags={tags}
         selectedTagId={selectedTagId}
         onSelectTag={setSelectedTagId}
+        kindFilter={kindFilter}
+        onKindFilterChange={setKindFilter}
         depthFilter={depthFilter}
         onDepthFilterChange={setDepthFilter}
         readFilter={readFilter}
@@ -327,8 +374,8 @@ export function DashboardClient({ userEmail }: DashboardClientProps) {
           <p className="text-sm text-text-secondary">Loading...</p>
         ) : visibleArticles.length === 0 ? (
           <p className="text-sm text-text-secondary">
-            {articles.length === 0 && readFilter === "all" && depthFilter === "all" && !search.trim()
-              ? "Nothing saved yet — paste a link above to get started."
+            {articles.length === 0 && kindFilter === "all" && readFilter === "all" && depthFilter === "all" && !search.trim()
+              ? "Nothing saved yet — paste a link or write a note above to get started."
               : "Nothing matches these filters."}
           </p>
         ) : (
@@ -347,7 +394,17 @@ export function DashboardClient({ userEmail }: DashboardClientProps) {
                 <span className="text-xs text-text-secondary">· {day.items.length}</span>
                 <span className="h-px flex-1 bg-border" />
               </div>
-              {day.items.map((article) => (
+              {day.items.map((article) => article.source === "note" ? (
+            <NoteCard
+              key={article.id}
+              note={article}
+              allTags={tags}
+              onEdit={() => setEditingNote(article)}
+              onToggleTag={(tagId, linked) => handleToggleTag(article.id, tagId, linked)}
+              onCreateTag={handleCreateTag}
+              onDelete={() => handleDelete(article.id)}
+            />
+              ) : (
             <ItemCard
               key={article.id}
               article={article}
@@ -366,6 +423,19 @@ export function DashboardClient({ userEmail }: DashboardClientProps) {
           ))
         )}
       </main>
+
+      {editingNote && (
+        <NoteEditor
+          note={editingNote === "new" ? null : editingNote}
+          allTags={tags}
+          onCreateTag={handleCreateTag}
+          onSave={handleSaveNote}
+          onClose={(draftKept) => {
+            setEditingNote(null);
+            if (draftKept) showToast("Not saved yet — your draft is kept on this device.", "success");
+          }}
+        />
+      )}
 
       {toast && (
         <div
