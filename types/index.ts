@@ -9,9 +9,17 @@ export interface Topic {
   id: string;
   user_id: string;
   name: string;
+  parent_id: string | null; // "AI - Models" nests under "AI"
   description: string | null;
   created_at: string;
   article_count?: number;
+}
+
+export interface Folder {
+  id: string;
+  name: string;
+  parent_id: string | null;
+  item_count: number;
 }
 
 export interface Highlight {
@@ -52,6 +60,8 @@ export interface Article {
   highlights_text: string | null;
   read_at: string | null;
   note_edited_at: string | null;
+  folder_id: string | null; // null = General
+  feed_hidden: boolean;
   topics?: Topic[];
   highlights?: Highlight[];
 }

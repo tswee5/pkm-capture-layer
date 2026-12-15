@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import type { Article, DepthFlag, Topic } from "@/types";
+import type { Article, DepthFlag, Folder, Topic } from "@/types";
+import { FolderPicker } from "@/components/FolderPicker";
 import { TagPicker } from "@/components/TagPicker";
 import { TweetContent } from "@/components/TweetContent";
 import { decodeHtmlEntities } from "@/lib/htmlEntities";
@@ -27,6 +28,8 @@ export function formatSavedDate(dateStr: string): string {
 interface ItemCardProps {
   article: Article;
   allTags: Topic[];
+  folders: Folder[];
+  onMove: (folderId: string | null) => void;
   onSaveNotes: (value: string) => void;
   onSaveTitle: (value: string) => void;
   onSetReadingMode: (mode: DepthFlag | null) => void;
@@ -40,6 +43,8 @@ interface ItemCardProps {
 export function ItemCard({
   article,
   allTags,
+  folders,
+  onMove,
   onSaveNotes,
   onSaveTitle,
   onSetReadingMode,
@@ -291,6 +296,7 @@ export function ItemCard({
               onToggleTag={handleToggleTag}
               onCreateTag={onCreateTag}
             />
+            <FolderPicker folders={folders} currentId={article.folder_id} onPick={onMove} />
             {(article.topics ?? []).map((tag) => (
               <span
                 key={tag.id}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { flattenTree } from "@/lib/folderTree";
 import type { Topic } from "@/types";
 
 interface TagPickerProps {
@@ -49,12 +50,13 @@ export function TagPicker({ allTags, selectedTagIds, onToggleTag, onCreateTag, a
               {allTags.length === 0 && (
                 <p className="px-1.5 py-1 text-xs text-text-secondary">No tags yet</p>
               )}
-              {allTags.map((tag) => {
+              {flattenTree(allTags).map(({ node: tag, depth }) => {
                 const checked = selectedTagIds.has(tag.id);
                 return (
                   <label
                     key={tag.id}
-                    className="flex min-h-[32px] cursor-pointer items-center gap-2 rounded-md px-1.5 py-1 text-sm text-text-primary hover:bg-bg"
+                    style={{ paddingLeft: `${0.375 + depth}rem` }}
+                    className="flex min-h-[32px] cursor-pointer items-center gap-2 rounded-md py-1 pr-1.5 text-sm text-text-primary hover:bg-bg"
                   >
                     <input
                       type="checkbox"

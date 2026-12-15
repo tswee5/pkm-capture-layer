@@ -17,6 +17,7 @@ export interface NoteInput {
   body: string;
   tag_ids?: string[];
   tag_names?: string[];
+  folder_id?: string | null; // null/omitted = General
 }
 
 export async function createNote(supabase: SupabaseLike, userId: string, input: NoteInput) {
@@ -35,6 +36,7 @@ export async function createNote(supabase: SupabaseLike, userId: string, input: 
       source: "note",
       headline: title || deriveNoteTitle(body),
       personal_notes: body,
+      folder_id: input.folder_id ?? null,
       last_captured_at: new Date().toISOString(),
     })
     .select("id")
@@ -46,7 +48,8 @@ export async function createNote(supabase: SupabaseLike, userId: string, input: 
 }
 
 // Omitted fields stay as they are; title "" means "use the first line".
-// Doesn't touch last_captured_at: an edited note keeps its place in the feed.
+// An edited note keeps its place in the feed, except that the first edit of a
+// feed_hidden note (e.g. an imported one) brings it into the feed, at the top.
 export async function updateNote(
   supabase: SupabaseLike,
   userId: string,
@@ -55,7 +58,7 @@ export async function updateNote(
 ) {
   const { data: existing, error: findError } = await supabase
     .from("articles")
-    .select("headline, personal_notes")
+    .select("headline, personal_notes, feed_hidden")
     .eq("id", id)
     .eq("user_id", userId)
     .eq("source", "note")
@@ -69,12 +72,36 @@ export async function updateNote(
   const headline = title || deriveNoteTitle(body);
 
   if (headline !== existing.headline || body !== (existing.personal_notes ?? "")) {
+    const now = new Date().toISOString();
     const { error } = await supabase
       .from("articles")
-      .update({ headline, personal_notes: body, note_edited_at: new Date().toISOString() })
+      .update({
+        headline,
+        personal_notes: body,
+        note_edited_at: now,
+        ...(existing.feed_hidden ? { feed_hidden: false, last_captured_at: now } : {}),
+      })
       .eq("id", id)
       .eq("user_id", userId);
     if (error) throw new Error(error.message);
   }
   return fetchFullArticle(supabase, id);
+}
+
+// Where a [[Title]] link points. Case-insensitive; oldest wins on duplicates.
+export async function findNoteByTitle(
+  supabase: SupabaseLike,
+  userId: string,
+  title: string,
+): Promise<string | null> {
+  const { data, error } = await supabase
+    .from("articles")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("source", "note")
+    .ilike("headline", title.trim().replace(/[\\%_]/g, "\\$&"))
+    .order("created_at", { ascending: true })
+    .limit(1);
+  if (error) throw new Error(error.message);
+  return data?.[0]?.id ?? null;
 }

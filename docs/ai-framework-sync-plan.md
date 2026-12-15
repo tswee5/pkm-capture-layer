@@ -1,4 +1,10 @@
-# AI framework notes ↔ Capture Layer: open design question
+# AI framework notes ↔ Capture Layer: design history
+
+**Decided 2026-12-15: option A without the Drive backup, using the note editor
+from D.** The notes are imported once into the app's `AI` folder (see "Folders
+and nested tags" in CLAUDE.md) and edited here. No sync in either direction.
+The recurring reading-list job (goal 2) is still unbuilt. The rest of this
+file is the earlier discussion.
 
 **Update 2026-12-14:** the sync is still undecided, but the app now has
 standalone Markdown notes in the feed (`lib/notes.ts`, see CLAUDE.md), and

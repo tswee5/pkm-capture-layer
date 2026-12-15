@@ -68,6 +68,23 @@ Per user request, the feed also holds notes they write in the app, mixed in with
   purpose, so a phone keyboard can't cover them. `NoteBody` renders via `react-markdown`.
 - MCP: `create_note`, plus `search_saved_items` `kind`, and `update_saved_item` edits notes.
 
+### Folders and nested tags (2026-12-15)
+`/folders` (`app/folders/`) is a Drive-style browser for notes, links and X bookmarks.
+Migration 0010. Pure tree helpers: `lib/folderTree.ts`; all folder writes: `lib/folders.ts`
+(shared by `/api/folders*`, `/api/articles/folder` and the MCP tools).
+- An item is in **at most one** folder (`articles.folder_id`). Null = **General**, which
+  is a view, not a row. Folders and tags are independent on purpose: never derive one
+  from the other.
+- Deleting a folder deletes its subfolders but **never an item**; items fall back to
+  General (FK `on delete set null (folder_id)`). No MCP tool deletes folders.
+- `articles.feed_hidden`: kept out of the feed but visible in Folders and search. Set on
+  the notes imported from Drive; the first text edit (`updateNote`) clears it and puts the
+  note at the top of the feed. Moving or tagging doesn't count as an edit.
+- **Nested tags**: `topics.parent_id`. The name carries the hierarchy: inserting
+  "AI - Models" nests it under "AI" via a DB trigger, so every tag-creating path gets it.
+  Filtering by a parent includes its children (feed and MCP), and `/api/topics` counts do too.
+- `[[Note title]]` in any note links to it (`lib/wikiLinks.ts` → `/folders?title=…`).
+
 ### Read state + title editing
 `articles.read_at` (null = unread; migration 0008). Toggled per card
 (`○ Unread` / `✓ Read` in the footer, or the ⋯ menu), via
@@ -129,8 +146,10 @@ Manual captures go through `lib/linkMetadata.ts` (best-effort og:title/descripti
   the same package version. If a similar "protected property" TS error shows
   up on a shared `lib/*.ts` file again, this is why.
 
-### Open design question: AI framework notes (Drive) ↔ this app
-Undecided as of 2026-12-08, nothing built yet. The full context of that
+### AI framework notes: this app is their home (decided 2026-12-15)
+The user chose to edit these notes here. They are a one-time import from Drive into the
+`AI` folder; there is no sync, and the Drive copies are left untouched. The recurring
+reading-list job is still not built. The earlier context of that
 scoping conversation (goal, constraints, options A–D, recommendation) is
 in `docs/ai-framework-sync-plan.md`. Read it first if the user brings up
 their AI notes, mental model, reading list, or syncing with Google Drive.

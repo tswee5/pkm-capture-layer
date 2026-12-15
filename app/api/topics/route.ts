@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { withDescendants } from "@/lib/folderTree";
 import { createClient } from "@/lib/supabase/server";
 
 export async function GET() {
@@ -10,18 +11,25 @@ export async function GET() {
 
   const { data, error } = await supabase
     .from("topics")
-    .select("*, article_topics(count)")
+    .select("*, article_topics(article_id)")
     .order("name");
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  const topics = (data ?? []).map((topic) => ({
-    ...topic,
-    article_count: topic.article_topics?.[0]?.count ?? 0,
-    article_topics: undefined,
-  }));
+  // A tag's count includes its nested tags, matching what filtering by it
+  // shows. An item tagged with both parent and child counts once.
+  const rows = data ?? [];
+  const topics = rows.map((topic) => {
+    const family = withDescendants(rows, topic.id);
+    const items = new Set(
+      rows
+        .filter((t) => family.has(t.id))
+        .flatMap((t) => (t.article_topics ?? []).map((a: { article_id: string }) => a.article_id)),
+    );
+    return { ...topic, article_count: items.size, article_topics: undefined };
+  });
 
   return NextResponse.json(topics);
 }

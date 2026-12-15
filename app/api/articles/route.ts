@@ -25,6 +25,8 @@ export async function GET(request: Request) {
   // Feed only: "note" = just notes, "article" = everything but notes. Notes
   // have no read state or depth, so those filters imply "article".
   const kind = searchParams.get("kind");
+  // Feed only: a folder id, or "general" for items in no folder.
+  const folder = searchParams.get("folder");
   const articlesOnly = kind === "article" || !!read || !!depthFlag;
 
   let query = supabase
@@ -49,6 +51,12 @@ export async function GET(request: Request) {
     query = kind === "note"
       ? query.eq("source", "note")
       : query.or(articlesOnly ? ARTICLES_FILTER : FEED_FILTER);
+  }
+  if (folder) {
+    query = folder === "general" ? query.is("folder_id", null) : query.eq("folder_id", folder);
+  } else if (feed && !search) {
+    // Notes that stay out of the feed until edited; folders and search show them.
+    query = query.eq("feed_hidden", false);
   }
   if (read === "unread") query = query.is("read_at", null);
   if (read === "read") query = query.not("read_at", "is", null);

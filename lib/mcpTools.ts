@@ -14,6 +14,8 @@
 
 import { captureItem } from "./capture";
 import { decodeHtmlEntities } from "./htmlEntities";
+import { countGeneral, createFolder, listFolders, moveItem, type FolderRow } from "./folders";
+import { pathLabel, withDescendants } from "./folderTree";
 import { ARTICLES_FILTER, createNote, FEED_FILTER, updateNote } from "./notes";
 import type { SupabaseLike } from "./capture";
 
@@ -42,11 +44,12 @@ interface ItemRow {
   read_at: string | null;
   last_captured_at: string | null;
   tweet_author_handle: string | null;
+  folder_id: string | null;
   article_topics?: { topic: { id: string; name: string } }[];
   highlights?: HighlightRow[];
 }
 
-function summarize(row: ItemRow) {
+function summarize(row: ItemRow, folders: FolderRow[]) {
   return {
     id: row.id,
     kind: row.source === "twitter" ? "x_bookmark" : row.source === "note" ? "note" : "link",
@@ -57,6 +60,7 @@ function summarize(row: ItemRow) {
     description: row.og_description ? decodeHtmlEntities(row.og_description) : null,
     reading_mode: row.depth_flag === "deep" ? "deep_dive" : row.depth_flag === "surface" ? "reference" : null,
     tags: (row.article_topics ?? []).map((t) => t.topic.name),
+    folder: pathLabel(folders, row.folder_id),
     quotes: (row.highlights ?? []).map((h) => ({
       id: h.id,
       text: decodeHtmlEntities(h.text),
@@ -76,7 +80,7 @@ function toDepthFlag(mode: "reference" | "deep_dive" | undefined | null): "surfa
 }
 
 const ITEM_SELECT =
-  "id, link, headline, personal_notes, og_description, extracted_text, domain, depth_flag, created_at, source, read_at, last_captured_at, tweet_author_handle, article_topics(topic:topics(id,name)), highlights(id,text,created_at)";
+  "id, link, headline, personal_notes, og_description, extracted_text, domain, depth_flag, created_at, source, read_at, last_captured_at, tweet_author_handle, folder_id, article_topics(topic:topics(id,name)), highlights(id,text,created_at)";
 
 async function resolveOrCreateTagIds(supabase: SupabaseLike, userId: string, names: string[]): Promise<string[]> {
   const ids: string[] = [];
@@ -132,7 +136,8 @@ export function registerPkmTools(server: McpServerLike, supabase: SupabaseLike, 
         "Search the user's saved items — links they added themselves, their X (Twitter) bookmarks, and standalone notes they wrote (kind \"note\", with the Markdown body in `notes`) — by title, notes, description, extracted page/tweet text, and quotes. Optionally filter by tag name, reading mode, or read status. Newest first.",
       inputSchema: {
         query: z.string().optional().describe("Free-text search query"),
-        tag: z.string().optional().describe("Exact tag name to filter by"),
+        tag: z.string().optional().describe("Exact tag name to filter by; includes tags nested under it (\"AI\" also matches \"AI - Models\")"),
+        folder_id: z.string().optional().describe("Only items directly in this folder (id from list_folders), or \"general\" for items in no folder"),
         reading_mode: z.enum(["reference", "deep_dive"]).optional(),
         read: z.boolean().optional().describe("true = only items marked read, false = only unread"),
         kind: z.enum(["article", "note"]).optional().describe("article = only links and bookmarks, note = only standalone notes"),
@@ -140,7 +145,7 @@ export function registerPkmTools(server: McpServerLike, supabase: SupabaseLike, 
       },
       annotations: { readOnlyHint: true },
     },
-    async ({ query, tag, reading_mode, read, kind, limit }: { query?: string; tag?: string; reading_mode?: "reference" | "deep_dive"; read?: boolean; kind?: "article" | "note"; limit?: number }) => {
+    async ({ query, tag, folder_id, reading_mode, read, kind, limit }: { query?: string; tag?: string; folder_id?: string; reading_mode?: "reference" | "deep_dive"; read?: boolean; kind?: "article" | "note"; limit?: number }) => {
       let q = supabase
         .from("articles")
         .select(ITEM_SELECT)
@@ -155,20 +160,27 @@ export function registerPkmTools(server: McpServerLike, supabase: SupabaseLike, 
 
       if (query) q = q.textSearch("search_vector", query, { type: "websearch" });
       if (reading_mode) q = q.eq("depth_flag", reading_mode === "deep_dive" ? "deep" : "surface");
+      if (folder_id) q = folder_id === "general" ? q.is("folder_id", null) : q.eq("folder_id", folder_id);
       if (read === true) q = q.not("read_at", "is", null);
       if (read === false) q = q.is("read_at", null);
 
       const { data, error } = await q;
       if (error) throw new Error(error.message);
 
+      const folders = await listFolders(supabase, userId);
       let rows = (data ?? []) as unknown as ItemRow[];
       if (tag) {
-        rows = rows.filter((r) =>
-          (r.article_topics ?? []).some((t) => t.topic.name.toLowerCase() === tag.toLowerCase()),
-        );
+        const { data: tags, error: tagError } = await supabase
+          .from("topics")
+          .select("id, name, parent_id")
+          .eq("user_id", userId);
+        if (tagError) throw new Error(tagError.message);
+        const match = (tags ?? []).find((t: { name: string }) => t.name.toLowerCase() === tag.toLowerCase());
+        const family = match ? withDescendants(tags, match.id) : new Set<string>();
+        rows = rows.filter((r) => (r.article_topics ?? []).some((t) => family.has(t.topic.id)));
       }
 
-      return { content: [{ type: "text", text: JSON.stringify(rows.map(summarize), null, 2) }] };
+      return { content: [{ type: "text", text: JSON.stringify(rows.map((r) => summarize(r, folders)), null, 2) }] };
     },
   );
 
@@ -182,7 +194,7 @@ export function registerPkmTools(server: McpServerLike, supabase: SupabaseLike, 
     },
     async ({ id }: { id: string }) => {
       const row = await fetchFullItem(supabase, userId, id);
-      return { content: [{ type: "text", text: JSON.stringify(summarize(row), null, 2) }] };
+      return { content: [{ type: "text", text: JSON.stringify(summarize(row, await listFolders(supabase, userId)), null, 2) }] };
     },
   );
 
@@ -190,19 +202,20 @@ export function registerPkmTools(server: McpServerLike, supabase: SupabaseLike, 
     "list_tags",
     {
       title: "List tags",
-      description: "List every tag the user has created, with how many saved items use each one.",
+      description: "List every tag the user has created, with its parent tag (names like \"AI - Models\" nest under \"AI\") and how many saved items use it directly.",
       inputSchema: {},
       annotations: { readOnlyHint: true },
     },
     async () => {
       const { data, error } = await supabase
         .from("topics")
-        .select("name, article_topics(count)")
+        .select("id, name, parent_id, article_topics(count)")
         .eq("user_id", userId)
         .order("name");
       if (error) throw new Error(error.message);
-      const tags = (data ?? []).map((t: { name: string; article_topics?: { count: number }[] }) => ({
+      const tags = (data ?? []).map((t: { name: string; parent_id: string | null; article_topics?: { count: number }[] }) => ({
         name: t.name,
+        parent: (data ?? []).find((p: { id: string }) => p.id === t.parent_id)?.name ?? null,
         item_count: t.article_topics?.[0]?.count ?? 0,
       }));
       return { content: [{ type: "text", text: JSON.stringify(tags, null, 2) }] };
@@ -246,7 +259,7 @@ export function registerPkmTools(server: McpServerLike, supabase: SupabaseLike, 
       });
       const row = await fetchFullItem(supabase, userId, result.item.id);
       return {
-        content: [{ type: "text", text: JSON.stringify({ ...summarize(row), merged: result.merged }, null, 2) }],
+        content: [{ type: "text", text: JSON.stringify({ ...summarize(row, await listFolders(supabase, userId)), merged: result.merged }, null, 2) }],
       };
     },
   );
@@ -261,13 +274,14 @@ export function registerPkmTools(server: McpServerLike, supabase: SupabaseLike, 
         body: z.string().min(1).describe("Note text, in Markdown"),
         title: z.string().optional().describe("Defaults to the first line of the body"),
         tags: z.array(z.string()).optional().describe("Tag names; created if they don't already exist"),
+        folder_id: z.string().optional().describe("Folder to put it in (id from list_folders); omit for General"),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
     },
-    async ({ body, title, tags }: { body: string; title?: string; tags?: string[] }) => {
-      const note = await createNote(supabase, userId, { body, title, tag_names: tags });
+    async ({ body, title, tags, folder_id }: { body: string; title?: string; tags?: string[]; folder_id?: string }) => {
+      const note = await createNote(supabase, userId, { body, title, tag_names: tags, folder_id });
       const row = await fetchFullItem(supabase, userId, note.id);
-      return { content: [{ type: "text", text: JSON.stringify(summarize(row), null, 2) }] };
+      return { content: [{ type: "text", text: JSON.stringify(summarize(row, await listFolders(supabase, userId)), null, 2) }] };
     },
   );
 
@@ -289,7 +303,7 @@ export function registerPkmTools(server: McpServerLike, supabase: SupabaseLike, 
         );
       if (error) throw new Error(error.message);
       const row = await fetchFullItem(supabase, userId, id);
-      return { content: [{ type: "text", text: JSON.stringify(summarize(row), null, 2) }] };
+      return { content: [{ type: "text", text: JSON.stringify(summarize(row, await listFolders(supabase, userId)), null, 2) }] };
     },
   );
 
@@ -324,7 +338,7 @@ export function registerPkmTools(server: McpServerLike, supabase: SupabaseLike, 
       if (current.source === "note") {
         await updateNote(supabase, userId, id, { title, body: notes });
         const note = await fetchFullItem(supabase, userId, id);
-        return { content: [{ type: "text", text: JSON.stringify(summarize(note), null, 2) }] };
+        return { content: [{ type: "text", text: JSON.stringify(summarize(note, await listFolders(supabase, userId)), null, 2) }] };
       }
       const update: Record<string, unknown> = {};
       if (title !== undefined && title.trim()) update.headline = title.trim();
@@ -336,7 +350,63 @@ export function registerPkmTools(server: McpServerLike, supabase: SupabaseLike, 
         if (error) throw new Error(error.message);
       }
       const row = await fetchFullItem(supabase, userId, id);
-      return { content: [{ type: "text", text: JSON.stringify(summarize(row), null, 2) }] };
+      return { content: [{ type: "text", text: JSON.stringify(summarize(row, await listFolders(supabase, userId)), null, 2) }] };
+    },
+  );
+
+  server.registerTool(
+    "list_folders",
+    {
+      title: "List folders",
+      description:
+        "List the user's folders with their ids, full paths and item counts. Each item is in at most one folder; items in none are in General. Folders are independent of tags.",
+      inputSchema: {},
+      annotations: { readOnlyHint: true },
+    },
+    async () => {
+      const [folders, general] = await Promise.all([listFolders(supabase, userId), countGeneral(supabase, userId)]);
+      const result = {
+        general_item_count: general,
+        folders: folders.map((f) => ({ ...f, path: pathLabel(folders, f.id) })),
+      };
+      return { content: [{ type: "text", text: JSON.stringify(result, null, 2) }] };
+    },
+  );
+
+  server.registerTool(
+    "create_folder",
+    {
+      title: "Create a folder",
+      description: "Create a folder, at the top level or inside another folder.",
+      inputSchema: {
+        name: z.string().min(1).max(120),
+        parent_id: z.string().optional().describe("Parent folder id from list_folders; omit for the top level"),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+    },
+    async ({ name, parent_id }: { name: string; parent_id?: string }) => {
+      const folder = await createFolder(supabase, userId, { name, parent_id });
+      return { content: [{ type: "text", text: JSON.stringify(folder, null, 2) }] };
+    },
+  );
+
+  server.registerTool(
+    "move_to_folder",
+    {
+      title: "Move an item to a folder",
+      description: "Move a saved item or note into a folder, replacing the folder it was in. Tags don't change.",
+      inputSchema: {
+        id: z.string().describe("Item id"),
+        folder_id: z.string().nullable().describe("Folder id from list_folders, or null for General"),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+    },
+    async ({ id, folder_id }: { id: string; folder_id: string | null }) => {
+      await moveItem(supabase, userId, id, folder_id);
+      const row = await fetchFullItem(supabase, userId, id);
+      return {
+        content: [{ type: "text", text: JSON.stringify(summarize(row, await listFolders(supabase, userId)), null, 2) }],
+      };
     },
   );
 }

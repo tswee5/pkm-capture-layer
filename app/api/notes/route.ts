@@ -1,9 +1,28 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { createNote } from "@/lib/notes";
+import { createNote, findNoteByTitle } from "@/lib/notes";
 
 // Creating a note syncs X bookmarks first (up to 6s) — see lib/notes.ts.
 export const maxDuration = 30;
+
+// ?title= resolves a [[Title]] link to { id } (null if there's no such note).
+export async function GET(request: Request) {
+  const supabase = await createClient();
+  const { data: userData, error: authError } = await supabase.auth.getUser();
+  if (authError || !userData.user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const title = new URL(request.url).searchParams.get("title");
+  if (!title?.trim()) {
+    return NextResponse.json({ error: "title is required" }, { status: 400 });
+  }
+  try {
+    return NextResponse.json({ id: await findNoteByTitle(supabase, userData.user.id, title) });
+  } catch (err) {
+    return NextResponse.json({ error: err instanceof Error ? err.message : "Lookup failed" }, { status: 500 });
+  }
+}
 
 export async function POST(request: Request) {
   const supabase = await createClient();
@@ -12,7 +31,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const input: { title?: string; body?: string; tag_ids?: string[] } = await request.json();
+  const input: { title?: string; body?: string; tag_ids?: string[]; folder_id?: string | null } = await request.json();
   if (!input.body?.trim() && !input.title?.trim()) {
     return NextResponse.json({ error: "A note needs some text" }, { status: 400 });
   }
@@ -22,6 +41,7 @@ export async function POST(request: Request) {
       title: input.title,
       body: input.body ?? "",
       tag_ids: input.tag_ids,
+      folder_id: input.folder_id,
     });
     return NextResponse.json(note, { status: 201 });
   } catch (err) {

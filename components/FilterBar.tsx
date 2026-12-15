@@ -1,6 +1,7 @@
 "use client";
 
 import type { DepthFlag, Topic } from "@/types";
+import { childrenOf, pathTo } from "@/lib/folderTree";
 import { READING_MODE_LABELS } from "@/components/ItemCard";
 
 // "article" = links and X bookmarks; "note" = notes the user wrote.
@@ -82,6 +83,12 @@ export function FilterBar({
   readFilter,
   onReadFilterChange,
 }: FilterBarProps) {
+  // Nested tags show as a second row once their parent (or a sibling) is picked.
+  const selectedPath = pathTo(tags, selectedTagId);
+  const tagRows = [childrenOf(tags, null), ...selectedPath.map((t) => childrenOf(tags, t.id))].filter(
+    (row) => row.length > 0,
+  );
+
   return (
     <div className="flex flex-col gap-2.5">
       <input
@@ -130,14 +137,14 @@ export function FilterBar({
         )}
       </div>
 
-      {tags.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          {tags.map((tag) => (
+      {tagRows.map((row) => (
+        <div key={row[0].id} className="flex flex-wrap items-center gap-1.5">
+          {row.map((tag) => (
             <button
               key={tag.id}
-              onClick={() => onSelectTag(selectedTagId === tag.id ? null : tag.id)}
+              onClick={() => onSelectTag(selectedTagId === tag.id ? tag.parent_id : tag.id)}
               className={`min-h-[32px] rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                selectedTagId === tag.id
+                selectedPath.includes(tag)
                   ? "bg-text-primary text-bg"
                   : "border border-border text-text-secondary hover:text-text-primary"
               }`}
@@ -147,7 +154,7 @@ export function FilterBar({
             </button>
           ))}
         </div>
-      )}
+      ))}
     </div>
   );
 }

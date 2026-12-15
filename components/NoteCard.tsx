@@ -1,22 +1,25 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Article, Topic } from "@/types";
+import type { Article, Folder, Topic } from "@/types";
 import { formatSavedDate } from "@/components/ItemCard";
 import { NoteBody } from "@/components/NoteBody";
+import { FolderPicker } from "@/components/FolderPicker";
 import { TagPicker } from "@/components/TagPicker";
 import { explicitNoteTitle } from "@/lib/noteTitle";
 
 interface NoteCardProps {
   note: Article;
   allTags: Topic[];
+  folders: Folder[];
+  onMove: (folderId: string | null) => void;
   onEdit: () => void;
   onToggleTag: (tagId: string, linked: boolean) => void;
   onCreateTag: (name: string) => Promise<Topic | void>;
   onDelete: () => void;
 }
 
-export function NoteCard({ note, allTags, onEdit, onToggleTag, onCreateTag, onDelete }: NoteCardProps) {
+export function NoteCard({ note, allTags, folders, onMove, onEdit, onToggleTag, onCreateTag, onDelete }: NoteCardProps) {
   const [expanded, setExpanded] = useState(false);
   const [overflows, setOverflows] = useState(false);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -77,6 +80,7 @@ export function NoteCard({ note, allTags, onEdit, onToggleTag, onCreateTag, onDe
             onToggleTag={(tagId) => onToggleTag(tagId, !linkedTagIds.has(tagId))}
             onCreateTag={onCreateTag}
           />
+          <FolderPicker folders={folders} currentId={note.folder_id} onPick={onMove} />
           {(note.topics ?? []).map((tag) => (
             <span key={tag.id} className="rounded-full bg-bg px-2.5 py-1 text-xs text-text-secondary">
               {tag.name}

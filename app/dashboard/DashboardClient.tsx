@@ -2,13 +2,15 @@
 
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { AppNav } from "@/components/AppNav";
 import { ItemCard } from "@/components/ItemCard";
 import { QuickCapture } from "@/components/QuickCapture";
 import { NoteCard } from "@/components/NoteCard";
 import { NoteEditor, type NoteDraft } from "@/components/NoteEditor";
 import { FilterBar, type DepthFilter, type KindFilter, type ReadFilter } from "@/components/FilterBar";
 import { groupByDay } from "@/lib/feedDates";
-import type { Article, DepthFlag, Topic } from "@/types";
+import { pathLabel, withDescendants } from "@/lib/folderTree";
+import type { Article, DepthFlag, Folder, Topic } from "@/types";
 
 interface DashboardClientProps {
   userEmail?: string;
@@ -17,6 +19,7 @@ interface DashboardClientProps {
 export function DashboardClient({ userEmail }: DashboardClientProps) {
   const [articles, setArticles] = useState<Article[]>([]);
   const [tags, setTags] = useState<Topic[]>([]);
+  const [folders, setFolders] = useState<Folder[]>([]);
   const [selectedTagId, setSelectedTagId] = useState<string | null>(null);
   const [kindFilter, setKindFilter] = useState<KindFilter>("all");
   // null = editor closed, "new" = new note, otherwise the note being edited.
@@ -49,6 +52,13 @@ export function DashboardClient({ userEmail }: DashboardClientProps) {
   const loadTags = useCallback(async () => {
     const res = await fetch("/api/topics");
     if (res.ok) setTags(await res.json());
+  }, []);
+
+  useEffect(() => {
+    fetch("/api/folders")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => data && setFolders(data.folders))
+      .catch(() => {}); // cards still work; the folder list is just empty
   }, []);
 
   useEffect(() => {
@@ -247,6 +257,22 @@ export function DashboardClient({ userEmail }: DashboardClientProps) {
     loadTags();
   };
 
+  const handleMove = async (id: string, folder_id: string | null) => {
+    const previous = articles.find((a) => a.id === id)?.folder_id ?? null;
+    updateArticleLocally(id, { folder_id });
+    const res = await fetch("/api/articles/folder", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ article_id: id, folder_id }),
+    }).catch(() => null);
+    if (res?.ok) {
+      showToast(`Moved to ${pathLabel(folders, folder_id)}`, "success");
+    } else {
+      updateArticleLocally(id, { folder_id: previous });
+      showToast("Couldn't move that item.", "error");
+    }
+  };
+
   const handleCreateTag = async (name: string): Promise<Topic | void> => {
     const res = await fetch("/api/topics", {
       method: "POST",
@@ -275,8 +301,9 @@ export function DashboardClient({ userEmail }: DashboardClientProps) {
   // Filters are applied server-side on load; re-apply them here so toggling an
   // item's read state / depth from its card drops it out of a filtered view
   // immediately instead of on the next reload.
+  const selectedTags = selectedTagId ? withDescendants(tags, selectedTagId) : null;
   const visibleArticles = articles.filter((a) => {
-    if (selectedTagId && !(a.topics ?? []).some((t) => t.id === selectedTagId)) return false;
+    if (selectedTags && !(a.topics ?? []).some((t) => selectedTags.has(t.id))) return false;
     if (a.source === "note") {
       return kindFilter === "note" || (kindFilter === "all" && readFilter === "all" && depthFilter === "all");
     }
@@ -302,7 +329,10 @@ export function DashboardClient({ userEmail }: DashboardClientProps) {
   return (
     <div className="mx-auto flex min-h-screen max-w-2xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-10">
       <header className="flex items-center justify-between">
-        <span className="text-lg font-semibold tracking-tight text-text-primary">Capture</span>
+        <div className="flex items-center gap-2 sm:gap-4">
+          <span className="text-lg font-semibold tracking-tight text-text-primary">Capture</span>
+          <AppNav current="feed" />
+        </div>
         <div className="flex items-center gap-3">
           {syncState === "disconnected" || syncState === "error" ? (
             <a
@@ -399,6 +429,8 @@ export function DashboardClient({ userEmail }: DashboardClientProps) {
               key={article.id}
               note={article}
               allTags={tags}
+              folders={folders}
+              onMove={(folderId) => handleMove(article.id, folderId)}
               onEdit={() => setEditingNote(article)}
               onToggleTag={(tagId, linked) => handleToggleTag(article.id, tagId, linked)}
               onCreateTag={handleCreateTag}
@@ -409,6 +441,8 @@ export function DashboardClient({ userEmail }: DashboardClientProps) {
               key={article.id}
               article={article}
               allTags={tags}
+              folders={folders}
+              onMove={(folderId) => handleMove(article.id, folderId)}
               onSaveNotes={(notes) => handleSaveNotes(article.id, notes)}
               onSaveTitle={(headline) => handleSaveTitle(article.id, headline)}
               onSetReadingMode={(mode) => handleSetReadingMode(article.id, mode)}
