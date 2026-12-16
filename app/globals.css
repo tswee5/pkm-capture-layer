@@ -101,3 +101,26 @@ body {
 .note-body img { max-width: 100%; border-radius: 6px; }
 .note-body table { display: block; overflow-x: auto; }
 .note-body th, .note-body td { border: 1px solid var(--color-border); padding: 0.25rem 0.5rem; text-align: left; }
+
+/* The live editor draws the same document, with a few shapes of its own. */
+.note-editor { font-size: 1rem; min-height: 6rem; }
+.note-editor ul[data-type="taskList"] { list-style: none; padding-left: 0; }
+.note-editor ul[data-type="taskList"] ul[data-type="taskList"] { padding-left: 0.25rem; }
+.note-editor li[data-checked] { display: flex; align-items: flex-start; gap: 0.5rem; }
+.note-editor li[data-checked] > div { min-width: 0; flex: 1; }
+.note-editor li[data-checked] > label { display: flex; height: 1.625rem; align-items: center; }
+.note-editor li[data-checked] input { width: 1rem; height: 1rem; accent-color: var(--color-accent); cursor: pointer; }
+.note-editor table p { margin: 0; }
+.note-editor pre { font-size: 0.875rem; white-space: pre-wrap; }
+/* Markdown the editor can't format, shown and edited as its source. */
+.note-editor pre[data-verbatim] { font-family: var(--font-mono), monospace; color: var(--color-text-secondary); border: 1px dashed var(--color-border); }
+.note-editor .wiki-link { color: var(--color-accent-text); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.note-editor .ProseMirror-selectednode { outline: 2px solid var(--color-accent-text); }
+.note-editor .selectedCell { background: color-mix(in srgb, var(--color-accent) 25%, transparent); }
+.note-editor p.is-editor-empty:first-child::before { content: attr(data-placeholder); float: left; height: 0; color: var(--color-text-secondary); pointer-events: none; }
+@media (pointer: coarse) {
+  .note-editor li[data-checked] > label { position: relative; }
+  /* A bigger tap area around the checkbox, without moving the text. */
+  .note-editor li[data-checked] > label::after { content: ""; position: absolute; inset: -0.5rem -0.6rem; }
+  .note-editor li[data-checked] input { width: 1.25rem; height: 1.25rem; }
+}

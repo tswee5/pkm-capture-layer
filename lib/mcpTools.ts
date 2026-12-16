@@ -340,7 +340,7 @@ export function registerPkmTools(server: McpServerLike, supabase: SupabaseLike, 
     }) => {
       const current = await fetchFullItem(supabase, userId, id);
       if (current.source === "note") {
-        await updateNote(supabase, userId, id, { title, body: notes });
+        await updateNote(supabase, userId, id, { title, body: notes, keep_current: true });
         const note = await fetchFullItem(supabase, userId, id);
         return { content: [{ type: "text", text: JSON.stringify(summarize(note, await listFolders(supabase, userId)), null, 2) }] };
       }

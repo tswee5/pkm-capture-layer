@@ -6,8 +6,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { NoteEditor, type NoteDraft } from "@/components/NoteEditor";
 import { send } from "@/components/app/send";
+import { allDrafts, draftStore, localNote, NOT_SAVED } from "@/lib/editor/drafts";
 import { compareNames, pathLabel, withDescendants } from "@/lib/folderTree";
 import { READING_MODE_LABELS } from "@/lib/depth";
 import { isSourceTag } from "@/lib/tags";
@@ -32,6 +32,26 @@ function markTagUsed(id: string) {
   }
 }
 
+// The server's items, plus notes it doesn't have yet: ones being written
+// offline, and text saved after this list was requested.
+function withNotesOnDevice(fresh: Article[], prev: Article[] | null): Article[] {
+  const have = new Set(fresh.map((a) => a.id));
+  const drafts = allDrafts().filter((d) => d.draft.base === null && !have.has(d.id)).map((d) => localNote(d.id, d.draft));
+  const drafted = new Set(drafts.map((a) => a.id));
+  const unsaved = (prev ?? []).filter((a) => a.note_revision === NOT_SAVED && !have.has(a.id) && !drafted.has(a.id));
+  const known = new Map((prev ?? []).map((a) => [a.id, a]));
+  return [
+    ...drafts,
+    ...unsaved,
+    ...fresh.map((a) => {
+      const mine = known.get(a.id);
+      return mine && mine.note_revision > a.note_revision
+        ? { ...a, headline: mine.headline, personal_notes: mine.personal_notes, note_revision: mine.note_revision, note_edited_at: mine.note_edited_at }
+        : a;
+    }),
+  ];
+}
+
 type Drag = { kind: "item" | "folder"; id: string };
 interface Toast {
   text: string;
@@ -47,7 +67,8 @@ function useAppDataValue(userEmail: string | undefined) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [syncState, setSyncState] = useState<SyncState>("idle");
   const [toast, setToast] = useState<Toast | null>(null);
-  const [editing, setEditing] = useState<{ note: Article | null; folderId: string | null } | null>(null);
+  // A new note joins the items once something is typed in it.
+  const [blankNote, setBlankNote] = useState<Article | null>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const captureDialog = useRef<HTMLDialogElement>(null);
@@ -63,7 +84,7 @@ function useAppDataValue(userEmail: string | undefined) {
   const loadItems = useCallback(async () => {
     const { data, error } = await send<Article[]>("/api/articles?feed=1&all=1");
     if (error !== null) return error;
-    setItems(data);
+    setItems((prev) => withNotesOnDevice(data, prev));
     return null;
   }, []);
   const loadTags = useCallback(async () => {
@@ -111,6 +132,18 @@ function useAppDataValue(userEmail: string | undefined) {
     load();
     syncX(false);
   }, [load, syncX]);
+
+  // Text that never reached the server, from an earlier visit. Opening the note
+  // saves it (or asks, if the note has changed since).
+  const loaded = items !== null;
+  useEffect(() => {
+    const left = loaded ? allDrafts()[0] : undefined;
+    if (!left || new URLSearchParams(window.location.search).get("note") === left.id) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- runs once, when the first load finishes
+    say("A note has text that wasn't saved", {
+      action: { label: "Open", run: () => { setToast(null); router.push(`/notes?note=${left.id}`); } },
+    });
+  }, [loaded, say, router]);
 
   // "Substack" is shown as a source, so it isn't offered as a topic.
   const topicTags = useMemo(() => tags.filter((t) => !isSourceTag(t)), [tags]);
@@ -267,23 +300,29 @@ function useAppDataValue(userEmail: string | undefined) {
     return null;
   };
 
-  const saveNote = async (draft: NoteDraft): Promise<boolean> => {
-    const existing = editing?.note;
-    const { data, error } = existing
-      ? await send<Article>(`/api/notes/${existing.id}`, "PATCH", { title: draft.title, body: draft.body })
-      : await send<Article>("/api/notes", "POST", { ...draft, folder_id: editing?.folderId ?? null });
-    if (error !== null) {
-      say(`Couldn't save that note: ${error}`, { error: true });
-      return false;
-    }
-    if (existing) patchLocal(data.id, data);
-    else {
-      upsertLocal(data);
-      router.push(`/notes?note=${data.id}`);
-    }
-    loadTags();
-    say("Note saved");
-    return true;
+  const findItem = (id: string | null) =>
+    items?.find((a) => a.id === id) ?? (id && blankNote?.id === id ? blankNote : undefined);
+
+  const newNote = (folder_id: string | null = null) => {
+    // The id is chosen here, so a retried save can't make a second note.
+    const note = localNote(crypto.randomUUID(), { title: "", body: "", folder_id });
+    setBlankNote(note);
+    router.push(`/notes?note=${note.id}`);
+  };
+  // What the open note's editor saved. Never brings back a purged note.
+  const noteChanged = useCallback(
+    (id: string, patch: Partial<Article>) =>
+      setItems((prev) => prev && prev.map((a) => (a.id === id ? { ...a, ...patch } : a))),
+    [],
+  );
+  // Lists a note the server doesn't have yet.
+  const noteStarted = useCallback(
+    (note: Article) => setItems((prev) => (prev?.some((a) => a.id === note.id) ? prev : [note, ...(prev ?? [])])),
+    [],
+  );
+  const forgetLocalNote = (id: string) => {
+    draftStore(id).write(null);
+    setItems((prev) => prev && prev.filter((a) => a.id !== id));
   };
 
   const folderRequest = async (failed: string, url: string, method: string, body?: object) => {
@@ -360,9 +399,7 @@ function useAppDataValue(userEmail: string | undefined) {
     syncState, syncX,
     toast, say, dismissToast: () => setToast(null), undo: () => toast?.action?.run(),
     captureDialog, capture,
-    editing, editNote: (note: Article) => setEditing({ note, folderId: null }),
-    newNote: (folderId: string | null = null) => setEditing({ note: null, folderId }),
-    closeEditor: () => setEditing(null), saveNote,
+    findItem, newNote, noteStarted, noteChanged, forgetLocalNote,
     saveNotes, saveTitle, setRead, setDepth, toggleTag, createTag, deleteHighlight, moveItem, purge, restore,
     usedTagIds, markTagUsed,
     createFolder, renameFolder, moveFolder, deleteFolder,
@@ -380,23 +417,12 @@ export function useAppData() {
 
 export function AppDataProvider({ userEmail, children }: { userEmail?: string; children: React.ReactNode }) {
   const app = useAppDataValue(userEmail);
-  const { editing, toast } = app;
+  const { toast } = app;
   return (
     <AppDataContext.Provider value={app}>
       {children}
 
-      {editing && (
-        <NoteEditor
-          note={editing.note}
-          onSave={app.saveNote}
-          onClose={(draftKept) => {
-            app.closeEditor();
-            if (draftKept) app.say("Not saved yet. Your draft is kept on this device.");
-          }}
-        />
-      )}
-
-      <div role="status" className="pointer-events-none fixed inset-x-4 bottom-20 z-50 flex justify-center md:bottom-6">
+      <div role="status" className="pointer-events-none fixed inset-x-4 bottom-20 z-50 flex justify-center md:pointer-fine:bottom-6">
         {toast && (
           <div
             className={`pointer-events-auto flex min-h-touch max-w-md items-center gap-2 rounded-control border py-1 pl-4 pr-1 text-sm font-medium shadow-lg ${

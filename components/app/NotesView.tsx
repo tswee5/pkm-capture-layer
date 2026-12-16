@@ -32,7 +32,7 @@ export function NotesView() {
 
   const noteId = params.get("note");
   const linkTitle = params.get("title");
-  const openItem = items?.find((a) => a.id === noteId);
+  const openItem = app.findItem(noteId);
   const folderId = params.get("folder") ?? (openItem ? (openItem.folder_id ?? "general") : null);
   const isGeneral = folderId === "general";
   const folder = folders.find((f) => f.id === folderId) ?? null;
@@ -90,7 +90,7 @@ export function NotesView() {
   return (
     <Panes
       backLabel={isGeneral ? "General" : (folder?.name ?? "Notes")}
-      hint="Pick a note to read it."
+      hint="Pick a note to read or edit it."
       onBack={() => close("note")}
       detail={
         noteId ? (

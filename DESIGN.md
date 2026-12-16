@@ -80,6 +80,18 @@ one. Don't fix that by disabling zoom.
 - **Every change says what happened.** A failed save puts the old value back and
   says so; text someone typed is never thrown away.
 
+## Documents
+
+- **Reading and editing are the same page.** No Edit button, popup or preview.
+- **The save status stays in view** while the text scrolls: Saving…, Saved, or
+  Couldn't save with a way to retry. Problems are explained there, in words.
+- **Formatting tools appear when needed:** over selected text with a mouse, in
+  one row above the keyboard on a touch screen, or by typing "/".
+- **Editor buttons must not take focus** (`onMouseDown` + `preventDefault`), or
+  the selection is lost and the phone keyboard closes.
+- **Document text is 16px** (`.note-editor`): it's something you type into.
+- **The folder appears once:** in the breadcrumb, or in the back button on a phone.
+
 ## Spacing and shape
 
 - Spacing uses Tailwind's 4px steps (`gap-2` = 8px, `p-4` = 16px).

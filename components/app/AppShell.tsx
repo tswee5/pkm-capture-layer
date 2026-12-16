@@ -20,13 +20,13 @@ const DESTINATIONS = [
 // Wide screens: sidebar | list | open item. Tablets: the sidebar shrinks to
 // icons. Phones: one pane at a time above a bottom bar.
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { items, capture, captureDialog, newNote } = useAppData();
+  const { items, findItem, capture, captureDialog, newNote } = useAppData();
   const pathname = usePathname();
   const params = useSearchParams();
   const inboxCount = useMemo(() => items?.filter(inInbox).length ?? 0, [items]);
 
   const onNotes = pathname === "/notes";
-  const openNote = onNotes ? items?.find((a) => a.id === params.get("note")) : undefined;
+  const openNote = onNotes ? findItem(params.get("note")) : undefined;
   const activeFolder = !onNotes ? null : openNote ? (openNote.folder_id ?? "general") : params.get("folder");
   // A new note lands in the folder you're looking at.
   const noteFolder = activeFolder === "general" ? null : activeFolder;
@@ -67,7 +67,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           ))}
         </nav>
         <div className="mt-1 hidden min-h-0 flex-1 overflow-y-auto lg:block">
-          <FolderTree activeId={activeFolder} />
+          <FolderTree activeId={activeFolder} noteId={openNote?.id ?? null} />
         </div>
         <div className="mt-auto">
           <SettingsMenu placement="sidebar" />

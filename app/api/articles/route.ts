@@ -5,7 +5,7 @@ import { ARTICLES_FILTER, FEED_FILTER } from "@/lib/notes";
 // Everything the app shows. Leaves out extracted_text, highlights_text and
 // search_vector: large, and only search needs them.
 const LIST_COLUMNS =
-  "id, user_id, source, link, headline, summary, personal_notes, depth_flag, status, created_at, updated_at, newsletter_date, order_index, section_label, purged_at, tweet_type, tweet_author_name, tweet_author_handle, tweet_author_avatar_url, tweet_posted_at, tweet_id, og_image_url, og_description, domain, origin, canonical_url, last_captured_at, read_at, note_edited_at, folder_id, feed_hidden, deleted_at, article_topics(topic:topics(*)), highlights(id, text, created_at)";
+  "id, user_id, source, link, headline, summary, personal_notes, depth_flag, status, created_at, updated_at, newsletter_date, order_index, section_label, purged_at, tweet_type, tweet_author_name, tweet_author_handle, tweet_author_avatar_url, tweet_posted_at, tweet_id, og_image_url, og_description, domain, origin, canonical_url, last_captured_at, read_at, note_edited_at, note_revision, folder_id, feed_hidden, deleted_at, article_topics(topic:topics(*)), highlights(id, text, created_at)";
 
 // Supabase returns at most this many rows per request.
 const PAGE_SIZE = 1000;

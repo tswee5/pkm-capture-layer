@@ -61,6 +61,7 @@ export interface Article {
   highlights_text?: string | null;
   read_at: string | null;
   note_edited_at: string | null;
+  note_revision: number; // goes up with every change to a note's text
   folder_id: string | null; // null = General
   feed_hidden: boolean;
   deleted_at: string | null; // set = purged, still restorable

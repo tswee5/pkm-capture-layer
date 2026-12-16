@@ -83,10 +83,33 @@ Per user request, the feed also holds notes they write in the app, mixed in with
 - Notes have no read state or depth. Any Status/Depth filter therefore hides them, and
   those toggles disappear under **Show: Notes** (`?kind=article|note`; X bookmarks count
   as articles).
-- `components/NoteEditor.tsx` is a Markdown textarea + toolbar (`lib/markdownEdit.ts`,
-  tested) with unsaved drafts in localStorage. Its controls sit above the text on
-  purpose, so a phone keyboard can't cover them. `NoteBody` renders via `react-markdown`.
+- The editor is described under "Live note editor" below.
 - MCP: `create_note`, plus `search_saved_items` `kind`, and `update_saved_item` edits notes.
+
+### Live note editor and note history (2026-12-16)
+A note opens as one always-editable page (`components/app/NotePage.tsx`, Tiptap editor in
+`components/editor/`). There is no edit popup and no preview. **Markdown in
+`personal_notes` is still the only stored format.**
+- **Editing never reformats what you didn't touch.** `lib/editor/noteDoc.ts` splits a note
+  into top-level blocks, remembers each one's source, and writes untouched blocks back byte
+  for byte. An edited block is re-rendered and checked by two parsers. Markdown the editor
+  can't show (images, footnotes, HTML) becomes a `verbatim` block holding its source. Don't
+  replace this with Tiptap's own Markdown output: it escapes `[[links]]` and changes bullets.
+  New node types go in `lib/editor/schema.ts`.
+- **Opening a note never writes.** `lib/editor/noteSaver.ts` (no React, heavily tested) does
+  autosave, drafts in localStorage (`capture-note:<id>`, `lib/editor/drafts.ts`), retries
+  and conflicts.
+- **Conflicts**: `articles.note_revision` (migration 0013) goes up on every change to a
+  note's title or text, by a DB trigger, whoever made it. The app sends `base_revision`;
+  a newer stored revision gives a 409 and the user picks. Callers that omit it (MCP) still
+  work. Never save a note in a way that bypasses `updateNote`.
+- **History**: the same trigger copies the replaced text to `note_versions`, at most once
+  per 10 minutes per note. `keep_current: true` forces a copy (restore, "Keep mine", MCP
+  edits). Nothing prunes it.
+- **One title**: a first `# Heading` that repeats the title is hidden (`noteText.ts`) and
+  leaves the stored text at the first real edit. No data was migrated for this.
+- New notes get their id in the browser, so a retried save can't create two.
+  `note_revision = -1` (`NOT_SAVED`) marks a note that exists only on this device so far.
 
 ### Folders and nested tags (2026-12-15)
 Folders are browsed at `/notes` (`components/app/NotesView.tsx`).

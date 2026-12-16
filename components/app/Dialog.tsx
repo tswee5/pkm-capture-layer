@@ -11,17 +11,20 @@ export function Dialog({
   ref,
   title,
   className = "",
+  onClose,
   children,
 }: {
   ref: RefObject<HTMLDialogElement | null>;
   title: string;
   className?: string;
+  onClose?: () => void;
   children: ReactNode;
 }) {
   return (
     <dialog
       ref={ref}
       aria-label={title}
+      onClose={onClose}
       onClick={(e) => {
         if (e.target === e.currentTarget) e.currentTarget.close();
       }}
