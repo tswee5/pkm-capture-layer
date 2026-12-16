@@ -19,8 +19,8 @@ import { pathLabel, withDescendants } from "./folderTree";
 import { ARTICLES_FILTER, createNote, FEED_FILTER, updateNote } from "./notes";
 import type { SupabaseLike } from "./capture";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export interface McpServerLike {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   registerTool(name: string, config: any, handler: (...args: any[]) => any): void;
 }
 

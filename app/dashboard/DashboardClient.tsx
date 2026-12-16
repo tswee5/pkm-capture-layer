@@ -362,7 +362,7 @@ export function DashboardClient({ userEmail }: DashboardClientProps) {
 
       <button
         onClick={() => setEditingNote("new")}
-        className="-mt-2 min-h-[44px] rounded-xl border border-border bg-surface px-4 text-sm font-medium text-text-primary hover:border-accent"
+        className="-mt-2 min-h-touch rounded-card border border-border bg-surface px-4 text-sm font-medium text-text-primary hover:border-accent"
       >
         + New note
       </button>
@@ -383,7 +383,7 @@ export function DashboardClient({ userEmail }: DashboardClientProps) {
 
       {months.length > 1 && (
         <nav aria-label="Jump to month" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
-          <span className="shrink-0 self-center text-[11px] font-medium uppercase tracking-wide text-text-secondary">
+          <span className="shrink-0 self-center text-xs font-medium uppercase tracking-wide text-text-secondary">
             Jump to
           </span>
           {months.map((m) => (
@@ -393,7 +393,7 @@ export function DashboardClient({ userEmail }: DashboardClientProps) {
               className="min-h-[28px] shrink-0 rounded-full border border-border px-2.5 py-0.5 text-xs text-text-secondary hover:text-text-primary"
             >
               {m.label}
-              <span className="ml-1 opacity-60">{m.count}</span>
+              <span className="ml-1 tabular-nums">{m.count}</span>
             </button>
           ))}
         </nav>
@@ -473,7 +473,7 @@ export function DashboardClient({ userEmail }: DashboardClientProps) {
 
       {toast && (
         <div
-          className={`fixed bottom-6 right-6 z-50 max-w-md rounded-lg px-4 py-3 text-sm font-medium text-white shadow-lg transition-all ${
+          className={`fixed bottom-6 right-6 z-50 max-w-md rounded-control px-4 py-3 text-sm font-medium text-white shadow-lg transition-all ${
             toast.type === "success" ? "bg-keep" : "bg-purge"
           }`}
         >

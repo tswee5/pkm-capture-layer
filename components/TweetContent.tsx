@@ -22,7 +22,7 @@ function StoredTweet({ article }: { article: Article }) {
       href={article.link ?? undefined}
       target="_blank"
       rel="noopener noreferrer"
-      className="flex flex-col gap-2 rounded-lg border border-border bg-bg p-3 hover:border-accent"
+      className="flex flex-col gap-2 rounded-control border border-border bg-bg p-3 hover:border-accent"
     >
       <div className="flex items-center gap-2.5">
         {article.tweet_author_avatar_url ? (
@@ -44,7 +44,7 @@ function StoredTweet({ article }: { article: Article }) {
         </div>
       </div>
       {article.summary && (
-        <p className="whitespace-pre-wrap text-sm leading-relaxed text-text-primary">
+        <p className="whitespace-pre-wrap wrap-anywhere text-sm leading-relaxed text-text-primary">
           {decodeHtmlEntities(article.summary)}
         </p>
       )}

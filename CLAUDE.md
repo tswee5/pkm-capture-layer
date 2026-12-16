@@ -253,6 +253,11 @@ After an extremely long debugging session (full history in that night's transcri
 - `CAPTURE_USER_ID` (env var) now exists on `/api/capture` to pin the target account directly, skipping `resolveUserId()`'s `listUsers()` call — added because that call was *separately* observed hanging indefinitely (no error, no timeout, requests from the device never completed) for reasons never fully confirmed either. Keep it set; it's a legitimate perf/robustness win independent of the two bugs above, even though pinning it did not fix either one.
 - `/api/capture`'s `handleCapture()` still has verbose checkpoint-style `console.log` lines left in from this debugging (look for `[capture] checkpoint ...`) — safe to strip once the underlying Shortcut issue is actually resolved or formally dropped; harmless to leave otherwise.
 
+## Design system
+`DESIGN.md` holds the design principles, the tokens (defined in `app/globals.css`) and the
+layout rules that prevent past bugs. Read it before any UI change, and update it when a
+token or rule changes. `tests/design/tokens.test.ts` checks contrast and field text size.
+
 ## Deploying — critical: merging to a feature branch does NOT deploy
 Vercel Production is aliased to whatever is newest on **`main`**, not to any feature branch. Pushing commits to a working branch (e.g. one set up for a Claude Code session) only creates a *preview* deployment — production keeps serving the old `main` build until you actually merge into `main` and push that. This caused a real incident (2026-08-25): a full parser-fix session pushed ~10 commits to a feature branch, and the user kept testing against unfixed production code for over an hour before this was caught. If you're verifying a fix is live, don't assume — use the Vercel MCP (`list_deployments`/`get_deployment`) to confirm the deployment aliased to `pkm-capture-layer.vercel.app` actually matches your latest commit SHA before telling the user to test.
 

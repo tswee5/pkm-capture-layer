@@ -1,29 +1,35 @@
 @import "tailwindcss";
 
+/* Design tokens. What each one is for, and the rules for using them: DESIGN.md.
+   Colors with two shades: the plain one is a fill that carries white text, the
+   "-text" one is for text and icons on a dark surface. No single shade passes
+   WCAG AA contrast in both roles. */
 :root {
   --color-bg: #ffffff;
   --color-surface: #f7f7f7;
   --color-border: #e5e5e5;
   --color-text-primary: #171717;
   --color-text-secondary: #6b6b6b;
-  --color-accent: #3b82f6;
-  --color-accent-hover: #2563eb;
-  --color-keep: #16a34a;
+  --color-accent: #2563eb;
+  --color-accent-hover: #1d4ed8;
+  --color-accent-text: #2563eb;
+  --color-keep: #15803d;
   --color-purge: #dc2626;
+  --color-purge-text: #dc2626;
   --color-deep: #9333ea;
 }
 
 .dark {
+  /* Makes the browser draw its own controls (checkboxes, scrollbars, form
+     fields) dark too. */
+  color-scheme: dark;
   --color-bg: #0f0f0f;
   --color-surface: #1a1a1a;
   --color-border: #2a2a2a;
   --color-text-primary: #f0f0f0;
   --color-text-secondary: #888888;
-  --color-accent: #3b82f6;
-  --color-accent-hover: #2563eb;
-  --color-keep: #22c55e;
-  --color-purge: #ef4444;
-  --color-deep: #a855f7;
+  --color-accent-text: #3b82f6;
+  --color-purge-text: #ef4444;
 }
 
 @theme inline {
@@ -34,13 +40,33 @@
   --color-text-secondary: var(--color-text-secondary);
   --color-accent: var(--color-accent);
   --color-accent-hover: var(--color-accent-hover);
+  --color-accent-text: var(--color-accent-text);
   --color-keep: var(--color-keep);
   --color-purge: var(--color-purge);
+  --color-purge-text: var(--color-purge-text);
   --color-deep: var(--color-deep);
   --font-display: var(--font-sans);
   --font-body: var(--font-sans);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+}
+
+@theme {
+  --radius-control: 0.5rem; /* buttons, fields, menus, images */
+  --radius-card: 0.75rem; /* cards and dialogs */
+  --spacing-touch: 2.75rem; /* 44px: smallest comfortable tap target */
+}
+
+@layer base {
+  /* iOS Safari zooms the page when a field under 16px is focused. */
+  input, textarea, select { font-size: 1rem; }
+}
+
+/* Outside any layer so it beats the outline-none utility on fields. Use
+   focus-quiet only where the text caret already shows where you are. */
+:focus-visible:not(.focus-quiet) {
+  outline: 2px solid var(--color-accent-text);
+  outline-offset: 2px;
 }
 
 body {
@@ -66,7 +92,7 @@ body {
 /* Per item, not per list: one list can mix bullets and checkboxes. */
 .note-body .task-list-item { list-style: none; margin-left: -1.25rem; }
 .note-body .task-list-item input { margin-right: 0.5rem; accent-color: var(--color-accent); }
-.note-body a { color: var(--color-accent); text-decoration: underline; text-underline-offset: 2px; }
+.note-body a { color: var(--color-accent-text); text-decoration: underline; text-underline-offset: 2px; }
 .note-body blockquote { border-left: 2px solid var(--color-border); padding-left: 0.75rem; color: var(--color-text-secondary); }
 .note-body code { font-family: var(--font-mono), monospace; font-size: 0.8125rem; background: var(--color-bg); border-radius: 4px; padding: 0.1em 0.3em; }
 .note-body pre { background: var(--color-bg); border-radius: 6px; padding: 0.75rem; overflow-x: auto; }

@@ -19,8 +19,8 @@ import type { DepthFlag } from "../types";
 // copies of the same class fail TS's nominal check (it has protected
 // members), so callers' real, fully-typed clients are passed in here —
 // they just get checked structurally against this minimal shape instead.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export interface SupabaseLike {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   from(table: string): any;
 }
 

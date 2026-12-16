@@ -87,7 +87,7 @@ export default function LoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Email"
-              className="min-h-[44px] w-full rounded-md border border-border bg-surface px-3 text-base text-text-primary outline-none focus:border-accent"
+              className="min-h-touch w-full rounded-control border border-border bg-surface px-3 text-base text-text-primary outline-none focus:border-accent"
             />
             <input
               type="password"
@@ -95,13 +95,13 @@ export default function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Password"
-              className="min-h-[44px] w-full rounded-md border border-border bg-surface px-3 text-base text-text-primary outline-none focus:border-accent"
+              className="min-h-touch w-full rounded-control border border-border bg-surface px-3 text-base text-text-primary outline-none focus:border-accent"
             />
-            {error && <p className="text-sm text-purge">{error}</p>}
+            {error && <p className="text-sm text-purge-text">{error}</p>}
             <button
               type="submit"
               disabled={submitting || !email.trim() || !password}
-              className="min-h-[44px] rounded-md bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
+              className="min-h-touch rounded-control bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
             >
               {submitting ? "Signing in..." : "Sign in"}
             </button>
@@ -130,13 +130,13 @@ export default function LoginPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Email"
-                  className="min-h-[44px] w-full rounded-md border border-border bg-surface px-3 text-base text-text-primary outline-none focus:border-accent"
+                  className="min-h-touch w-full rounded-control border border-border bg-surface px-3 text-base text-text-primary outline-none focus:border-accent"
                 />
-                {error && <p className="text-sm text-purge">{error}</p>}
+                {error && <p className="text-sm text-purge-text">{error}</p>}
                 <button
                   onClick={handleRequestReset}
                   disabled={submitting || !email.trim()}
-                  className="min-h-[44px] rounded-md bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
+                  className="min-h-touch rounded-control bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
                 >
                   {submitting ? "Sending..." : "Email me a set-password link"}
                 </button>
@@ -164,7 +164,7 @@ export default function LoginPage() {
 
         <button
           onClick={handleGoogleLogin}
-          className="min-h-[44px] w-full rounded-md border border-border px-5 py-2.5 text-sm font-medium text-text-primary transition-colors hover:bg-surface"
+          className="min-h-touch w-full rounded-control border border-border px-5 py-2.5 text-sm font-medium text-text-primary transition-colors hover:bg-surface"
         >
           Continue with Google
         </button>

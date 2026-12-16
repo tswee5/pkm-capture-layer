@@ -12,6 +12,9 @@ export const READING_MODE_LABELS: Record<DepthFlag, string> = {
   deep: "Deep Dive",
 };
 
+// The one display order, everywhere depth is shown.
+export const READING_MODE_ORDER: DepthFlag[] = ["deep", "surface"];
+
 export const READING_MODE_HINTS: Record<DepthFlag, string> = {
   surface: "Surface — skim or discuss in chat",
   deep: "Deep Dive — read fully / dig in",
@@ -88,7 +91,7 @@ export function ItemCard({
 
   return (
     <div
-      className="group flex gap-4 rounded-xl border border-border bg-surface p-4 transition-colors hover:border-text-secondary/30 sm:p-5"
+      className="group flex gap-4 rounded-card border border-border bg-surface p-4 transition-colors hover:border-text-secondary/30 sm:p-5"
     >
       {!isTweet && article.og_image_url && (
         <a
@@ -101,14 +104,14 @@ export function ItemCard({
           <img
             src={article.og_image_url}
             alt=""
-            className="h-20 w-20 rounded-lg object-cover"
+            className="h-20 w-20 rounded-control object-cover"
           />
         </a>
       )}
 
       <div className="flex min-w-0 flex-1 flex-col gap-2.5">
         <div className="flex items-start justify-between gap-3">
-          <div className="flex min-w-0 flex-col gap-0.5">
+          <div className="flex min-w-0 flex-col gap-0.5 wrap-anywhere">
             {isTweet ? (
               <span className="text-xs font-medium uppercase tracking-wide text-text-secondary">
                 X bookmark{article.tweet_author_handle ? ` · @${article.tweet_author_handle}` : ""}
@@ -133,7 +136,7 @@ export function ItemCard({
                     setEditingTitle(false);
                   }
                 }}
-                className="rounded-md border border-accent bg-bg px-2 py-0.5 text-base font-semibold leading-snug text-text-primary outline-none"
+                className="rounded-control border border-accent bg-bg px-2 py-0.5 text-base font-semibold leading-snug text-text-primary outline-none"
               />
             ) : (
               <div className="flex items-start gap-1.5">
@@ -142,7 +145,7 @@ export function ItemCard({
                     href={article.link}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-base font-semibold leading-snug text-text-primary hover:text-accent"
+                    className="text-base font-semibold leading-snug text-text-primary hover:text-accent-text"
                   >
                     {decodeHtmlEntities(article.headline)}
                   </a>
@@ -153,7 +156,7 @@ export function ItemCard({
                 )}
                 <button
                   onClick={startEditingTitle}
-                  className="mt-0.5 shrink-0 rounded p-0.5 text-text-secondary opacity-100 transition-opacity hover:text-text-primary sm:opacity-0 sm:group-hover:opacity-100"
+                  className="mt-0.5 shrink-0 rounded p-0.5 text-text-secondary opacity-100 transition-opacity hover:text-text-primary [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
                   aria-label="Edit title"
                   title="Edit title"
                 >
@@ -168,7 +171,7 @@ export function ItemCard({
           <div className="relative shrink-0">
             <button
               onClick={() => setMenuOpen((o) => !o)}
-              className="flex h-8 w-8 items-center justify-center rounded-md text-text-secondary opacity-100 transition-opacity hover:bg-bg hover:text-text-primary sm:opacity-0 sm:group-hover:opacity-100"
+              className="flex h-8 w-8 items-center justify-center rounded-control text-text-secondary opacity-100 transition-opacity hover:bg-bg hover:text-text-primary [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
               aria-label="More options"
             >
               ⋯
@@ -176,10 +179,10 @@ export function ItemCard({
             {menuOpen && (
               <>
                 <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} aria-hidden="true" />
-                <div className="absolute right-0 top-full z-20 mt-1 w-36 rounded-md border border-border bg-surface p-1 shadow-lg">
+                <div className="absolute right-0 top-full z-20 mt-1 w-36 rounded-control border border-border bg-surface p-1 shadow-lg">
                   <button
                     onClick={startEditingTitle}
-                    className="w-full rounded-md px-2 py-1.5 text-left text-sm text-text-primary hover:bg-bg"
+                    className="w-full rounded-control px-2 py-1.5 text-left text-sm text-text-primary hover:bg-bg"
                   >
                     Edit title
                   </button>
@@ -188,7 +191,7 @@ export function ItemCard({
                       setMenuOpen(false);
                       onToggleRead(!isRead);
                     }}
-                    className="w-full rounded-md px-2 py-1.5 text-left text-sm text-text-primary hover:bg-bg"
+                    className="w-full rounded-control px-2 py-1.5 text-left text-sm text-text-primary hover:bg-bg"
                   >
                     {isRead ? "Mark unread" : "Mark read"}
                   </button>
@@ -197,7 +200,7 @@ export function ItemCard({
                       setMenuOpen(false);
                       onDelete();
                     }}
-                    className="w-full rounded-md px-2 py-1.5 text-left text-sm text-purge hover:bg-bg"
+                    className="w-full rounded-control px-2 py-1.5 text-left text-sm text-purge-text hover:bg-bg"
                   >
                     Delete
                   </button>
@@ -210,7 +213,7 @@ export function ItemCard({
         {isTweet && <TweetContent article={article} />}
 
         {!isTweet && article.og_description && !article.personal_notes && (
-          <p className="line-clamp-2 text-sm leading-relaxed text-text-secondary">
+          <p className="line-clamp-2 wrap-anywhere text-sm leading-relaxed text-text-secondary">
             {decodeHtmlEntities(article.og_description)}
           </p>
         )}
@@ -219,12 +222,12 @@ export function ItemCard({
           <div className="flex flex-col gap-1.5">
             {(article.highlights ?? []).map((highlight) => (
               <div key={highlight.id} className="group/quote flex items-start gap-2">
-                <blockquote className="flex-1 border-l-2 border-accent/40 pl-2.5 text-sm italic leading-relaxed text-text-primary">
+                <blockquote className="min-w-0 flex-1 wrap-anywhere border-l-2 border-accent/40 pl-2.5 text-sm italic leading-relaxed text-text-primary">
                   {decodeHtmlEntities(highlight.text)}
                 </blockquote>
                 <button
                   onClick={() => onDeleteHighlight(highlight.id)}
-                  className="mt-0.5 shrink-0 text-text-secondary opacity-0 transition-opacity hover:text-purge group-hover/quote:opacity-100"
+                  className="mt-0.5 shrink-0 text-text-secondary transition-opacity hover:text-purge-text [@media(hover:hover)]:opacity-0 group-hover/quote:opacity-100 focus-visible:opacity-100"
                   aria-label="Delete quote"
                 >
                   ×
@@ -269,12 +272,12 @@ export function ItemCard({
               }}
               rows={3}
               placeholder="Summary and your thoughts…"
-              className="max-h-[60vh] w-full resize-none overflow-y-auto rounded-md border border-border bg-bg p-2 text-base text-text-primary outline-none focus:border-accent"
+              className="max-h-[60vh] w-full resize-none overflow-y-auto rounded-control border border-border bg-bg p-2 text-base text-text-primary outline-none focus:border-accent"
             />
           ) : notes ? (
             <button
               onClick={() => setEditingNotes(true)}
-              className="whitespace-pre-wrap rounded-md bg-bg px-3 py-2 text-left text-sm leading-relaxed text-text-primary hover:bg-bg/70"
+              className="whitespace-pre-wrap wrap-anywhere rounded-control bg-bg px-3 py-2 text-left text-sm leading-relaxed text-text-primary hover:bg-bg/70"
             >
               {notes}
             </button>
@@ -318,7 +321,7 @@ export function ItemCard({
               onClick={() => onToggleRead(!isRead)}
               aria-pressed={isRead}
               title={isRead ? "Mark as unread" : "Mark as read"}
-              className={`flex min-h-[28px] items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium transition-colors ${
+              className={`flex min-h-[28px] items-center gap-1 rounded-control border px-2 py-1 text-xs font-medium transition-colors ${
                 isRead
                   ? "border-keep bg-keep text-white"
                   : "border-border text-text-secondary hover:text-text-primary"
@@ -327,13 +330,14 @@ export function ItemCard({
               <span aria-hidden="true">{isRead ? "✓" : "○"}</span>
               {isRead ? "Read" : "Unread"}
             </button>
-            <div className="flex overflow-hidden rounded-md border border-border">
-              {(["deep", "surface"] as DepthFlag[]).map((mode) => (
+            <div className="flex rounded-control border border-border">
+              {READING_MODE_ORDER.map((mode) => (
                 <button
                   key={mode}
                   title={READING_MODE_HINTS[mode]}
                   onClick={() => onSetReadingMode(article.depth_flag === mode ? null : mode)}
-                  className={`min-h-[28px] px-2 py-1 text-xs font-medium transition-colors ${
+                  aria-pressed={article.depth_flag === mode}
+                  className={`first:rounded-l-control last:rounded-r-control focus-visible:z-10 relative min-h-[28px] px-2 py-1 text-xs font-medium transition-colors ${
                     article.depth_flag === mode
                       ? mode === "deep"
                         ? "bg-deep text-white"

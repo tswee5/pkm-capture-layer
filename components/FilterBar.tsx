@@ -2,7 +2,7 @@
 
 import type { DepthFlag, Topic } from "@/types";
 import { childrenOf, pathTo } from "@/lib/folderTree";
-import { READING_MODE_LABELS } from "@/components/ItemCard";
+import { READING_MODE_LABELS, READING_MODE_ORDER } from "@/components/ItemCard";
 
 // "article" = links and X bookmarks; "note" = notes the user wrote.
 export type KindFilter = "all" | "article" | "note";
@@ -43,10 +43,10 @@ function Segmented<T extends string>({
 }) {
   return (
     <div className="flex items-center gap-2">
-      <span className="w-12 shrink-0 text-[11px] font-medium uppercase tracking-wide text-text-secondary">
+      <span className="w-12 shrink-0 text-xs font-medium uppercase tracking-wide text-text-secondary">
         {label}
       </span>
-      <div role="radiogroup" aria-label={label} className="flex overflow-hidden rounded-lg border border-border">
+      <div role="radiogroup" aria-label={label} className="flex rounded-control border border-border">
         {options.map((opt) => {
           const active = value === opt.value;
           return (
@@ -55,7 +55,7 @@ function Segmented<T extends string>({
               role="radio"
               aria-checked={active}
               onClick={() => onChange(opt.value)}
-              className={`min-h-[32px] px-3 py-1 text-xs font-medium transition-colors ${
+              className={`first:rounded-l-control last:rounded-r-control focus-visible:z-10 relative min-h-[32px] px-3 py-1 text-xs font-medium transition-colors ${
                 active
                   ? (opt.activeClass ?? "bg-text-primary text-bg")
                   : "text-text-secondary hover:text-text-primary"
@@ -95,7 +95,8 @@ export function FilterBar({
         value={search}
         onChange={(e) => onSearchChange(e.target.value)}
         placeholder="Search your saved items..."
-        className="min-h-[40px] w-full rounded-lg border border-border bg-surface px-3 text-base text-text-primary outline-none focus:border-accent"
+        aria-label="Search your saved items"
+        className="min-h-[40px] w-full rounded-control border border-border bg-surface px-3 text-base text-text-primary outline-none focus:border-accent"
       />
 
       <div className="flex flex-wrap gap-x-5 gap-y-2">
@@ -128,8 +129,11 @@ export function FilterBar({
           onChange={onDepthFilterChange}
           options={[
             { value: "all", label: "All" },
-            { value: "deep", label: READING_MODE_LABELS.deep, activeClass: "bg-deep text-white" },
-            { value: "surface", label: READING_MODE_LABELS.surface, activeClass: "bg-accent text-white" },
+            ...READING_MODE_ORDER.map((mode) => ({
+              value: mode,
+              label: READING_MODE_LABELS[mode],
+              activeClass: mode === "deep" ? "bg-deep text-white" : "bg-accent text-white",
+            })),
             { value: "none", label: "Unsorted" },
           ]}
         />
@@ -150,7 +154,7 @@ export function FilterBar({
               }`}
             >
               {tag.name}
-              <span className="ml-1 opacity-60">{tag.article_count ?? 0}</span>
+              <span className="ml-1 tabular-nums">{tag.article_count ?? 0}</span>
             </button>
           ))}
         </div>

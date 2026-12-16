@@ -36,26 +36,26 @@ export function NoteCard({ note, allTags, folders, onMove, onEdit, onToggleTag, 
   }, [body, expanded]);
 
   return (
-    <article className="flex flex-col gap-2.5 rounded-xl border border-border border-l-2 border-l-accent bg-surface p-4 sm:p-5">
+    <article className="flex flex-col gap-2.5 rounded-card border border-border border-l-2 border-l-accent bg-surface p-4 sm:p-5">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-xs font-medium uppercase tracking-wide text-accent">Note</span>
+        <span className="text-xs font-medium uppercase tracking-wide text-accent-text">Note</span>
         <div className="flex gap-1">
           <button
             onClick={onEdit}
-            className="min-h-[32px] rounded-md px-2 text-xs font-medium text-text-secondary hover:bg-bg hover:text-text-primary"
+            className="min-h-[32px] rounded-control px-2 text-xs font-medium text-text-secondary hover:bg-bg hover:text-text-primary"
           >
             Edit
           </button>
           <button
             onClick={onDelete}
-            className="min-h-[32px] rounded-md px-2 text-xs font-medium text-text-secondary hover:bg-bg hover:text-purge"
+            className="min-h-[32px] rounded-control px-2 text-xs font-medium text-text-secondary hover:bg-bg hover:text-purge-text"
           >
             Delete
           </button>
         </div>
       </div>
 
-      {title && <h3 className="text-base font-semibold leading-snug text-text-primary">{title}</h3>}
+      {title && <h3 className="wrap-anywhere text-base font-semibold leading-snug text-text-primary">{title}</h3>}
 
       {body && (
         <div ref={bodyRef} className={expanded ? "" : "max-h-72 overflow-hidden"}>
@@ -66,7 +66,7 @@ export function NoteCard({ note, allTags, folders, onMove, onEdit, onToggleTag, 
         <button
           onClick={() => setExpanded((v) => !v)}
           aria-expanded={expanded}
-          className="min-h-[28px] w-fit text-xs font-medium text-accent hover:text-accent-hover"
+          className="min-h-[28px] w-fit text-xs font-medium text-accent-text hover:underline"
         >
           {expanded ? "Show less" : "Show more"}
         </button>

@@ -175,7 +175,7 @@ export function NoteEditor({ note, allTags, onCreateTag, onSave, onClose }: Note
         role="dialog"
         aria-modal="true"
         aria-label={note ? "Edit note" : "New note"}
-        className="flex h-dvh w-full max-w-2xl flex-col bg-surface sm:h-[min(80dvh,720px)] sm:rounded-xl sm:border sm:border-border sm:shadow-xl"
+        className="flex h-dvh w-full max-w-2xl flex-col bg-surface sm:h-[min(80dvh,720px)] sm:rounded-card sm:border sm:border-border sm:shadow-xl"
       >
         <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-2.5">
           <button onClick={close} className="min-h-[40px] text-sm text-text-secondary hover:text-text-primary">
@@ -185,7 +185,7 @@ export function NoteEditor({ note, allTags, onCreateTag, onSave, onClose }: Note
           <button
             onClick={save}
             disabled={!canSave}
-            className="min-h-[40px] rounded-lg bg-accent px-4 text-sm font-medium text-white hover:bg-accent-hover disabled:opacity-50"
+            className="min-h-[40px] rounded-control bg-accent px-4 text-sm font-medium text-white hover:bg-accent-hover disabled:opacity-50"
           >
             {saving ? "Saving..." : "Save"}
           </button>
@@ -194,7 +194,7 @@ export function NoteEditor({ note, allTags, onCreateTag, onSave, onClose }: Note
         {restored && (
           <div className="flex items-center justify-between gap-3 border-b border-border bg-bg px-4 py-2 text-xs text-text-secondary">
             <span>Restored your unsaved draft.</span>
-            <button onClick={discardDraft} className="min-h-[28px] font-medium text-text-primary hover:text-purge">
+            <button onClick={discardDraft} className="min-h-[28px] font-medium text-text-primary hover:text-purge-text">
               Discard draft
             </button>
           </div>
@@ -206,7 +206,7 @@ export function NoteEditor({ note, allTags, onCreateTag, onSave, onClose }: Note
             onChange={(e) => change({ title: e.target.value })}
             placeholder="Title (optional)"
             aria-label="Title"
-            className="min-h-[40px] min-w-0 flex-1 bg-transparent text-lg font-semibold text-text-primary outline-none placeholder:text-text-secondary"
+            className="focus-quiet min-h-[40px] min-w-0 flex-1 bg-transparent text-lg font-semibold text-text-primary outline-none placeholder:text-text-secondary"
           />
           {/* Existing notes are tagged from their card. */}
           {!note && (
@@ -237,7 +237,7 @@ export function NoteEditor({ note, allTags, onCreateTag, onSave, onClose }: Note
                 disabled={preview}
                 onMouseDown={(e) => e.preventDefault()} // keep the text selection
                 onClick={() => runTool(tool.action)}
-                className={`h-9 w-9 shrink-0 rounded-md text-sm text-text-secondary hover:bg-bg hover:text-text-primary disabled:opacity-40 ${tool.className ?? ""}`}
+                className={`h-9 w-9 shrink-0 rounded-control text-sm text-text-secondary hover:bg-bg hover:text-text-primary disabled:opacity-40 ${tool.className ?? ""}`}
               >
                 {tool.icon}
               </button>
@@ -247,7 +247,7 @@ export function NoteEditor({ note, allTags, onCreateTag, onSave, onClose }: Note
             type="button"
             aria-pressed={preview}
             onClick={() => setPreview((p) => !p)}
-            className="min-h-[36px] shrink-0 rounded-md border border-border px-3 text-xs font-medium text-text-secondary hover:text-text-primary"
+            className="min-h-[36px] shrink-0 rounded-control border border-border px-3 text-xs font-medium text-text-secondary hover:text-text-primary"
           >
             {preview ? "Write" : "Preview"}
           </button>
@@ -270,7 +270,7 @@ export function NoteEditor({ note, allTags, onCreateTag, onSave, onClose }: Note
             onKeyDown={handleBodyKeyDown}
             placeholder="What's on your mind?"
             aria-label="Note"
-            className="min-h-0 flex-1 resize-none bg-transparent px-4 py-3 text-base leading-relaxed text-text-primary outline-none placeholder:text-text-secondary"
+            className="focus-quiet min-h-0 flex-1 resize-none bg-transparent px-4 py-3 text-base leading-relaxed text-text-primary outline-none placeholder:text-text-secondary"
           />
         )}
       </div>

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { DepthFlag, Topic } from "@/types";
 import { TagPicker } from "@/components/TagPicker";
-import { READING_MODE_LABELS } from "@/components/ItemCard";
+import { READING_MODE_LABELS, READING_MODE_ORDER } from "@/components/ItemCard";
 
 interface QuickCaptureProps {
   allTags: Topic[];
@@ -53,7 +53,7 @@ export function QuickCapture({ allTags, onCreateTag, onCapture }: QuickCapturePr
   };
 
   return (
-    <div className="flex flex-col gap-2.5 rounded-xl border border-border bg-surface p-3 sm:p-4">
+    <div className="flex flex-col gap-2.5 rounded-card border border-border bg-surface p-3 sm:p-4">
       <div className="flex gap-2">
         <input
           value={url}
@@ -66,12 +66,13 @@ export function QuickCapture({ allTags, onCreateTag, onCapture }: QuickCapturePr
             }
           }}
           placeholder="Paste a link to save..."
-          className="min-h-[44px] flex-1 rounded-lg border border-border bg-bg px-3 text-base text-text-primary outline-none focus:border-accent"
+          aria-label="Link to save"
+          className="min-h-touch min-w-0 flex-1 rounded-control border border-border bg-bg px-3 text-base text-text-primary outline-none focus:border-accent"
         />
         <button
           onClick={handleSubmit}
           disabled={saving || !url.trim()}
-          className="min-h-[44px] shrink-0 rounded-lg bg-accent px-4 text-sm font-medium text-white hover:bg-accent-hover disabled:opacity-50"
+          className="min-h-touch shrink-0 rounded-control bg-accent px-4 text-sm font-medium text-white hover:bg-accent-hover disabled:opacity-50"
         >
           {saving ? "Saving..." : "Save"}
         </button>
@@ -84,14 +85,16 @@ export function QuickCapture({ allTags, onCreateTag, onCapture }: QuickCapturePr
             onChange={(e) => setNotes(e.target.value)}
             rows={2}
             placeholder="Add a note (optional)..."
-            className="w-full rounded-md border border-border bg-bg p-2 text-sm text-text-primary outline-none focus:border-accent"
+            aria-label="Note"
+            className="w-full rounded-control border border-border bg-bg p-2 text-base text-text-primary outline-none focus:border-accent"
           />
           <textarea
             value={quote}
             onChange={(e) => setQuote(e.target.value)}
             rows={2}
             placeholder="Add a quote (optional)..."
-            className="w-full rounded-md border border-border bg-bg p-2 text-sm italic text-text-primary outline-none focus:border-accent"
+            aria-label="Quote"
+            className="w-full rounded-control border border-border bg-bg p-2 text-base italic text-text-primary outline-none focus:border-accent"
           />
           <div className="flex flex-wrap items-center gap-2">
             <TagPicker
@@ -107,13 +110,14 @@ export function QuickCapture({ allTags, onCreateTag, onCapture }: QuickCapturePr
               }
               onCreateTag={onCreateTag}
             />
-            <div className="flex overflow-hidden rounded-md border border-border">
-              {(["surface", "deep"] as DepthFlag[]).map((mode) => (
+            <div className="flex rounded-control border border-border">
+              {READING_MODE_ORDER.map((mode) => (
                 <button
                   key={mode}
                   type="button"
                   onClick={() => setDepthFlag((prev) => (prev === mode ? null : mode))}
-                  className={`min-h-[32px] px-2.5 py-1 text-xs font-medium transition-colors ${
+                  aria-pressed={depthFlag === mode}
+                  className={`first:rounded-l-control last:rounded-r-control focus-visible:z-10 relative min-h-[32px] px-2.5 py-1 text-xs font-medium transition-colors ${
                     depthFlag === mode
                       ? mode === "deep"
                         ? "bg-deep text-white"

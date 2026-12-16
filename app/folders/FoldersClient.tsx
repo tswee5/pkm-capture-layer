@@ -293,10 +293,10 @@ export function FoldersClient({ folderId, noteId, linkTitle }: FoldersClientProp
         key={f.id}
         {...dragProps({ kind: "folder", id: f.id })}
         {...dropProps(f.id)}
-        className={`flex items-center gap-2 rounded-lg pr-1 hover:bg-surface ${dropRing(f.id)}`}
+        className={`flex items-center gap-2 rounded-control pr-1 hover:bg-surface ${dropRing(f.id)}`}
       >
         <Link href={folderHref(f.id)} draggable={false} className="flex min-h-[52px] min-w-0 flex-1 items-center gap-3 px-3 py-2">
-          <FolderIcon className="h-5 w-5 shrink-0 text-accent" />
+          <FolderIcon className="h-5 w-5 shrink-0 text-accent-text" />
           <span className="min-w-0">
             <span className="block truncate text-sm font-medium text-text-primary">{f.name}</span>
             <span className="block text-xs text-text-secondary">{detail.join(" · ")}</span>
@@ -332,7 +332,7 @@ export function FoldersClient({ folderId, noteId, linkTitle }: FoldersClientProp
           <LinkIcon className="h-5 w-5 shrink-0 text-text-secondary" />
         )}
         <span className="min-w-0">
-          <span className="line-clamp-2 text-sm font-medium text-text-primary">
+          <span className="line-clamp-2 wrap-anywhere text-sm font-medium text-text-primary">
             {decodeHtmlEntities(item.headline)}
           </span>
           <span className="block truncate text-xs text-text-secondary">
@@ -353,7 +353,7 @@ export function FoldersClient({ folderId, noteId, linkTitle }: FoldersClientProp
       <li
         key={item.id}
         {...dragProps({ kind: "item", id: item.id })}
-        className="flex items-center gap-2 rounded-lg pr-1 hover:bg-surface"
+        className="flex items-center gap-2 rounded-control pr-1 hover:bg-surface"
       >
         {isNote ? (
           <Link href={noteHref(item.id)} onClick={() => setSearch("")} draggable={false} className={rowClass}>
@@ -381,7 +381,7 @@ export function FoldersClient({ folderId, noteId, linkTitle }: FoldersClientProp
   };
 
   const generalRow = (
-    <li {...dropProps(null, ["item"])} className={`rounded-lg hover:bg-surface ${dropRing(null)}`}>
+    <li {...dropProps(null, ["item"])} className={`rounded-control hover:bg-surface ${dropRing(null)}`}>
       <Link href={folderHref("general")} className="flex min-h-[52px] items-center gap-3 px-3 py-2">
         <FolderIcon className="h-5 w-5 shrink-0 text-text-secondary" />
         <span>
@@ -412,7 +412,7 @@ export function FoldersClient({ folderId, noteId, linkTitle }: FoldersClientProp
             <Link
               href={folderHref("general")}
               aria-current={activeId === "general" ? "page" : undefined}
-              className={`mt-1 flex min-h-[34px] items-center gap-2 rounded-md pl-7 pr-2 text-sm ${
+              className={`mt-1 flex min-h-[34px] items-center gap-2 rounded-control pl-7 pr-2 text-sm ${
                 activeId === "general" ? "bg-surface font-medium text-text-primary" : "text-text-secondary hover:text-text-primary"
               }`}
             >
@@ -427,7 +427,7 @@ export function FoldersClient({ folderId, noteId, linkTitle }: FoldersClientProp
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search all folders..."
             aria-label="Search all folders"
-            className="min-h-[40px] w-full rounded-lg border border-border bg-surface px-3 text-base text-text-primary outline-none focus:border-accent"
+            className="min-h-[40px] w-full rounded-control border border-border bg-surface px-3 text-base text-text-primary outline-none focus:border-accent"
           />
 
           {!query && (
@@ -475,7 +475,7 @@ export function FoldersClient({ folderId, noteId, linkTitle }: FoldersClientProp
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     onClick={() => setEditing(article)}
-                    className="min-h-[36px] rounded-lg bg-accent px-4 text-sm font-medium text-white hover:bg-accent-hover"
+                    className="min-h-[36px] rounded-control bg-accent px-4 text-sm font-medium text-white hover:bg-accent-hover"
                   >
                     Edit
                   </button>
@@ -488,7 +488,7 @@ export function FoldersClient({ folderId, noteId, linkTitle }: FoldersClientProp
                   />
                   <button
                     onClick={() => deleteItem(article)}
-                    className="ml-auto min-h-[32px] rounded-md px-2 text-xs font-medium text-text-secondary hover:text-purge"
+                    className="ml-auto min-h-[32px] rounded-control px-2 text-xs font-medium text-text-secondary hover:text-purge-text"
                   >
                     Delete
                   </button>
@@ -503,7 +503,7 @@ export function FoldersClient({ folderId, noteId, linkTitle }: FoldersClientProp
                   </div>
                 )}
                 {explicitNoteTitle(article) && (
-                  <h1 className="text-xl font-semibold leading-snug text-text-primary">{article.headline}</h1>
+                  <h1 className="wrap-anywhere text-xl font-semibold leading-snug text-text-primary">{article.headline}</h1>
                 )}
                 <NoteBody markdown={article.personal_notes ?? ""} />
                 <p className="text-xs text-text-secondary">
@@ -522,14 +522,14 @@ export function FoldersClient({ folderId, noteId, linkTitle }: FoldersClientProp
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   onClick={() => setEditing("new")}
-                  className="min-h-[36px] rounded-lg bg-accent px-4 text-sm font-medium text-white hover:bg-accent-hover"
+                  className="min-h-[36px] rounded-control bg-accent px-4 text-sm font-medium text-white hover:bg-accent-hover"
                 >
                   New note
                 </button>
                 {!isGeneral && (
                   <button
                     onClick={createFolder}
-                    className="min-h-[36px] rounded-lg border border-border px-4 text-sm font-medium text-text-primary hover:border-accent"
+                    className="min-h-[36px] rounded-control border border-border px-4 text-sm font-medium text-text-primary hover:border-accent"
                   >
                     New folder
                   </button>
@@ -573,7 +573,7 @@ export function FoldersClient({ folderId, noteId, linkTitle }: FoldersClientProp
       {message && (
         <div
           role="status"
-          className={`fixed bottom-6 right-6 z-50 flex max-w-[calc(100vw-3rem)] items-start gap-3 rounded-lg px-4 py-3 text-sm font-medium text-white shadow-lg ${
+          className={`fixed bottom-6 right-6 z-50 flex max-w-[calc(100vw-3rem)] items-start gap-3 rounded-control px-4 py-3 text-sm font-medium text-white shadow-lg ${
             message.error ? "bg-purge" : "bg-keep"
           }`}
         >
@@ -599,7 +599,7 @@ function RowMenu({ label, children }: { label: string; children: React.ReactNode
         onClick={() => setOpen((o) => !o)}
         aria-label={`More options for ${label}`}
         aria-expanded={open}
-        className="flex h-9 w-9 items-center justify-center rounded-md text-text-secondary hover:bg-bg hover:text-text-primary"
+        className="flex h-9 w-9 items-center justify-center rounded-control text-text-secondary hover:bg-bg hover:text-text-primary"
       >
         ⋯
       </button>
@@ -608,7 +608,7 @@ function RowMenu({ label, children }: { label: string; children: React.ReactNode
           <div className="fixed inset-0 z-20" onClick={() => setOpen(false)} aria-hidden="true" />
           <div
             onClick={() => setOpen(false)}
-            className="absolute right-0 top-full z-30 mt-1 w-36 rounded-md border border-border bg-surface p-1 shadow-lg"
+            className="absolute right-0 top-full z-30 mt-1 w-36 rounded-control border border-border bg-surface p-1 shadow-lg"
           >
             {children}
           </div>
@@ -622,7 +622,7 @@ function MenuButton({ onClick, danger, children }: { onClick: () => void; danger
   return (
     <button
       onClick={onClick}
-      className={`min-h-[36px] w-full rounded-md px-2 text-left text-sm hover:bg-bg ${danger ? "text-purge" : "text-text-primary"}`}
+      className={`min-h-[36px] w-full rounded-control px-2 text-left text-sm hover:bg-bg ${danger ? "text-purge-text" : "text-text-primary"}`}
     >
       {children}
     </button>
@@ -659,7 +659,7 @@ function FolderTreeRow({ folder, depth, ...props }: Omit<FolderTreeProps, "paren
       <div
         {...handlers}
         style={{ paddingLeft: `${depth * 0.875}rem` }}
-        className={`flex min-h-[34px] items-center rounded-md ${active ? "bg-surface" : ""} ${ring}`}
+        className={`flex min-h-[34px] items-center rounded-control ${active ? "bg-surface" : ""} ${ring}`}
       >
         {hasChildren ? (
           <button

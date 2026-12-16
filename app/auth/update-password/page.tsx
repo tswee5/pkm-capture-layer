@@ -78,7 +78,7 @@ export default function UpdatePasswordPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="New password"
-              className="min-h-[44px] w-full rounded-md border border-border bg-surface px-3 text-base text-text-primary outline-none focus:border-accent"
+              className="min-h-touch w-full rounded-control border border-border bg-surface px-3 text-base text-text-primary outline-none focus:border-accent"
             />
             <input
               type="password"
@@ -86,13 +86,13 @@ export default function UpdatePasswordPage() {
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
               placeholder="Confirm password"
-              className="min-h-[44px] w-full rounded-md border border-border bg-surface px-3 text-base text-text-primary outline-none focus:border-accent"
+              className="min-h-touch w-full rounded-control border border-border bg-surface px-3 text-base text-text-primary outline-none focus:border-accent"
             />
-            {error && <p className="text-sm text-purge">{error}</p>}
+            {error && <p className="text-sm text-purge-text">{error}</p>}
             <button
               type="submit"
               disabled={submitting || !password || !confirm}
-              className="min-h-[44px] rounded-md bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
+              className="min-h-touch rounded-control bg-accent px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
             >
               {submitting ? "Saving..." : "Save password"}
             </button>

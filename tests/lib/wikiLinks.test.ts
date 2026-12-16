@@ -5,7 +5,7 @@ import ReactMarkdown from "react-markdown";
 import { remarkWikiLinks } from "../../lib/wikiLinks";
 
 const render = (markdown: string) =>
-  renderToStaticMarkup(createElement(ReactMarkdown, { remarkPlugins: [remarkWikiLinks], children: markdown }));
+  renderToStaticMarkup(createElement(ReactMarkdown, { remarkPlugins: [remarkWikiLinks] }, markdown));
 
 describe("remarkWikiLinks", () => {
   it("links [[Title]], including punctuation in the title", () => {

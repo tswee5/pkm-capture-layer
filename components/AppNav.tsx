@@ -5,7 +5,7 @@ export function AppNav({ current }: { current: "feed" | "folders" }) {
     <Link
       href={href}
       aria-current={current === key ? "page" : undefined}
-      className={`flex min-h-[36px] items-center rounded-md px-2.5 text-sm font-medium ${
+      className={`flex min-h-[36px] items-center rounded-control px-2.5 text-sm font-medium ${
         current === key ? "bg-surface text-text-primary" : "text-text-secondary hover:text-text-primary"
       }`}
     >
