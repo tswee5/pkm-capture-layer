@@ -1,6 +1,6 @@
 export type Source = "tldr" | "tldr_ai" | "twitter" | "manual" | "note";
 // DB values are the historical "surface"/"deep" strings; the UI presents them
-// as "Surface" / "Deep Dive" (see READING_MODE_LABELS in components/ItemCard.tsx).
+// as "Surface" / "Deep Dive" (see READING_MODE_LABELS in lib/depth.ts).
 export type DepthFlag = "surface" | "deep";
 export type Status = "pending" | "keep" | "purge";
 export type TweetType = "like" | "bookmark";
@@ -63,6 +63,7 @@ export interface Article {
   note_edited_at: string | null;
   folder_id: string | null; // null = General
   feed_hidden: boolean;
+  deleted_at: string | null; // set = purged, still restorable
   topics?: Topic[];
   highlights?: Highlight[];
 }

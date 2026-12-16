@@ -3,10 +3,11 @@
 import { useMemo, useRef } from "react";
 import { Dialog } from "@/components/app/Dialog";
 import { FilterIcon } from "@/components/Icons";
-import { READING_MODE_LABELS, READING_MODE_ORDER } from "@/components/ItemCard";
+import { READING_MODE_LABELS, READING_MODE_ORDER } from "@/lib/depth";
 import { flattenTree } from "@/lib/folderTree";
 import { SOURCE_LABELS, sourceOf, type SourceKey } from "@/lib/itemSource";
 import { monthLabel, monthOf, NO_FILTERS, type FilterKey, type LibraryFilters } from "@/lib/library";
+import { tagLabel } from "@/lib/tags";
 import type { Article, Topic } from "@/types";
 
 interface FilterPanelProps {
@@ -65,7 +66,7 @@ export function FilterPanel({ items, tags, filters, activeCount, resultCount, on
           </Pick>
           <Pick label="Tag" value={filters.tag} onChange={(tag) => onChange({ tag })}>
             {flattenTree(tags).map(({ node, depth }) => (
-              <option key={node.id} value={node.id}>{`${"  ".repeat(depth)}${node.name}`}</option>
+              <option key={node.id} value={node.id}>{`${"  ".repeat(depth)}${tagLabel(node, tags)}`}</option>
             ))}
           </Pick>
           <Pick label="Month" value={filters.month} onChange={(month) => onChange({ month })}>

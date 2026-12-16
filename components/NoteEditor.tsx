@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Article, Topic } from "@/types";
+import type { Article } from "@/types";
 import { NoteBody } from "@/components/NoteBody";
 import { TagPicker } from "@/components/TagPicker";
 import { applyMarkdown, continueList, type MarkdownAction, type TextEdit } from "@/lib/markdownEdit";
@@ -15,8 +15,6 @@ export interface NoteDraft {
 
 interface NoteEditorProps {
   note: Article | null; // null = new note
-  allTags: Topic[];
-  onCreateTag: (name: string) => Promise<Topic | void>;
   onSave: (draft: NoteDraft) => Promise<boolean>;
   onClose: (draftKept: boolean) => void;
 }
@@ -57,7 +55,7 @@ function writeDraft(key: string, draft: NoteDraft | null): boolean {
   }
 }
 
-export function NoteEditor({ note, allTags, onCreateTag, onSave, onClose }: NoteEditorProps) {
+export function NoteEditor({ note, onSave, onClose }: NoteEditorProps) {
   const key = draftKey(note);
   const saved: NoteDraft = {
     title: note ? explicitNoteTitle(note) : "",
@@ -211,17 +209,14 @@ export function NoteEditor({ note, allTags, onCreateTag, onSave, onClose }: Note
           {/* Existing notes are tagged from their card. */}
           {!note && (
             <TagPicker
-              allTags={allTags}
               selectedTagIds={new Set(draft.tag_ids)}
-              onToggleTag={(id) =>
+              onToggleTag={({ id }) =>
                 change({
                   tag_ids: draft.tag_ids.includes(id)
                     ? draft.tag_ids.filter((t) => t !== id)
                     : [...draft.tag_ids, id],
                 })
               }
-              onCreateTag={onCreateTag}
-              align="right"
             />
           )}
         </div>

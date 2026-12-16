@@ -32,6 +32,7 @@ export async function POST(request: Request) {
       {
         ...result.item,
         merged: result.merged,
+        restored: result.restored,
         quoteAdded: result.quoteAdded,
         noteAppended: result.noteAppended,
       },

@@ -2,6 +2,7 @@
 // the URL, so Back, reload and bookmarks keep them. Pure and tested.
 
 import type { Article, DepthFlag, Topic } from "../types";
+import { tagLabel } from "./tags";
 import { groupByDay, localDayKey, type DayGroup } from "./feedDates";
 import { withDescendants } from "./folderTree";
 import { decodeHtmlEntities } from "./htmlEntities";
@@ -69,7 +70,10 @@ export function filterChips(filters: LibraryFilters, tags: Topic[]): { key: Filt
   if (filters.kind) chips.push({ key: "kind", label: filters.kind === "note" ? "Notes" : "Links" });
   if (filters.read) chips.push({ key: "read", label: filters.read === "read" ? "Read" : "Unread" });
   if (filters.depth) chips.push({ key: "depth", label: DEPTH_LABELS[filters.depth] });
-  if (filters.tag) chips.push({ key: "tag", label: tags.find((t) => t.id === filters.tag)?.name ?? "Unknown tag" });
+  if (filters.tag) {
+    const tag = tags.find((t) => t.id === filters.tag);
+    chips.push({ key: "tag", label: tag ? tagLabel(tag, tags) : "Unknown tag" });
+  }
   if (filters.source) chips.push({ key: "source", label: SOURCE_LABELS[filters.source] });
   if (filters.month) chips.push({ key: "month", label: monthLabel(filters.month) });
   return chips;
@@ -78,6 +82,10 @@ export function filterChips(filters: LibraryFilters, tags: Topic[]): { key: Filt
 // Inbox = saved links and bookmarks with no depth chosen yet. Notes are
 // documents, not something to triage.
 export const inInbox = (item: Article) => item.source !== "note" && !item.depth_flag;
+
+// A source with this many items on one day (an import, a bookmark sync) starts
+// as a single row, so it can't bury everything else.
+export const COLLAPSE_AT = 10;
 
 export interface SourceGroup {
   source: SourceKey;

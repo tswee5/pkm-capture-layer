@@ -18,6 +18,13 @@ A personal save-for-later / inventory tool, Sublime.app-inspired. The primary jo
 - `components/app/send.ts` is the fetch wrapper. An expired login answers API calls with a redirect to the login page, which it reports as an error rather than success.
 - **Source** is separate from topic tags: `lib/itemSource.ts` works it out from `source`, `domain` and `articles.origin` (migration 0011, additive). `origin = 'substack'` marks Substack posts on custom domains. The stored "Substack" tag was left alone.
 
+
+### Purge, source and tags (2026-12-15)
+- **Purge is always recoverable.** It sets `articles.deleted_at` (migration 0012, `lib/purge.ts`); `/purged` restores items or deletes them forever, only when the user asks. **Any new query that lists items must add `.is("deleted_at", null)`**, or purged items reappear. Saving a purged link again restores it, and X sync still counts purged bookmarks as known so they don't come back. The old `status = 'purge'` and `purged_at` columns are unused leftovers.
+- A source with 10+ Inbox items on one day collapses to one row (`COLLAPSE_AT` in `lib/library.ts`).
+- The stored "Substack" tag is hidden as a topic (`isSourceTag` in `lib/tags.ts`) and shown as a source. `tagLabel` drops "AI - " when a tag sits under AI. Stored names never change.
+- Keys J/K, D, S, P, U and O: `lib/shortcuts.ts` decides when they apply, `components/app/useListTriage.ts` what they do.
+
 Sections below that mention the feed, dashboard or `DashboardClient` describe behavior from before this redesign; the data rules in them still hold.
 
 ### Gmail/Twitter ingestion is now dormant, not deleted
@@ -100,7 +107,7 @@ Migration 0010. Pure tree helpers: `lib/folderTree.ts`; all folder writes: `lib/
 
 ### Read state + title editing
 `articles.read_at` (null = unread; migration 0008). Toggled per card
-(`○ Unread` / `✓ Read` in the footer, or the ⋯ menu), via
+(`○ Unread` / `✓ Read` in the ⋯ menu), via
 `/api/articles/triage` `{ read: boolean }`. Status and Depth are Library filters;
 combined, they answer "deep dives I've done" (Read + Deep Dive) vs "want to deep dive"
 (Unread + Deep Dive). Notes have neither, so either filter hides them.
@@ -109,8 +116,7 @@ combined, they answer "deep dives I've done" (Read + Deep Dive) vs "want to deep
 Lists are grouped by local day of `last_captured_at` (the sort key — a re-shared link
 moves to the day it was last captured) via `lib/feedDates.ts` `groupByDay()`.
 
-Read cards are **not** dimmed (user request 2026-12-14) — the green ✓ Read button is the only read indicator. Titles are editable via the
-pencil next to the title (always visible on mobile, on hover on desktop) or
+Read items are **not** dimmed (user request 2026-12-14); the small line above the title says "Read". Titles are edited from
 ⋯ → Edit title; the MCP `update_saved_item` tool also takes `title` and `read`,
 and `search_saved_items` now covers bookmarks and accepts `read`.
 

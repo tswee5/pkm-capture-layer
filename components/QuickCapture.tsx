@@ -1,14 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import type { DepthFlag, Topic } from "@/types";
+import type { DepthFlag } from "@/types";
 import { NoteIcon } from "@/components/Icons";
 import { TagPicker } from "@/components/TagPicker";
-import { READING_MODE_LABELS, READING_MODE_ORDER } from "@/components/ItemCard";
+import { READING_MODE_LABELS, READING_MODE_ORDER } from "@/lib/depth";
 
 interface QuickCaptureProps {
-  allTags: Topic[];
-  onCreateTag: (name: string) => Promise<Topic | void>;
   onCapture: (input: {
     url: string;
     notes?: string;
@@ -19,8 +17,8 @@ interface QuickCaptureProps {
   onWriteNote: () => void;
 }
 
-// Only the link is needed; everything else waits behind "Add details".
-export function QuickCapture({ allTags, onCreateTag, onCapture, onWriteNote }: QuickCaptureProps) {
+// Only the link is needed; everything else waits behind one button.
+export function QuickCapture({ onCapture, onWriteNote }: QuickCaptureProps) {
   const [url, setUrl] = useState("");
   const [notes, setNotes] = useState("");
   const [quote, setQuote] = useState("");
@@ -114,9 +112,8 @@ export function QuickCapture({ allTags, onCreateTag, onCapture, onWriteNote }: Q
           />
           <div className="flex flex-wrap items-center gap-2">
             <TagPicker
-              allTags={allTags}
               selectedTagIds={tagIds}
-              onToggleTag={(id) =>
+              onToggleTag={({ id }) =>
                 setTagIds((prev) => {
                   const next = new Set(prev);
                   if (next.has(id)) next.delete(id);
@@ -124,7 +121,6 @@ export function QuickCapture({ allTags, onCreateTag, onCapture, onWriteNote }: Q
                   return next;
                 })
               }
-              onCreateTag={onCreateTag}
             />
             <div className="flex rounded-control border border-border">
               {READING_MODE_ORDER.map((mode) => (
@@ -133,7 +129,7 @@ export function QuickCapture({ allTags, onCreateTag, onCapture, onWriteNote }: Q
                   type="button"
                   onClick={() => setDepthFlag((prev) => (prev === mode ? null : mode))}
                   aria-pressed={depthFlag === mode}
-                  className={`first:rounded-l-control last:rounded-r-control focus-visible:z-10 relative min-h-[32px] px-2.5 py-1 text-xs font-medium transition-colors ${
+                  className={`first:rounded-l-control last:rounded-r-control focus-visible:z-10 relative min-h-8 px-2.5 py-1 pointer-coarse:min-h-touch text-xs font-medium transition-colors ${
                     depthFlag === mode
                       ? mode === "deep"
                         ? "bg-deep text-white"

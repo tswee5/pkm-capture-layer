@@ -62,6 +62,7 @@ export async function updateNote(
     .eq("id", id)
     .eq("user_id", userId)
     .eq("source", "note")
+    .is("deleted_at", null)
     .maybeSingle();
   if (findError) throw new Error(findError.message);
   if (!existing) throw new Error("Note not found");
@@ -99,6 +100,7 @@ export async function findNoteByTitle(
     .select("id")
     .eq("user_id", userId)
     .eq("source", "note")
+    .is("deleted_at", null)
     .ilike("headline", title.trim().replace(/[\\%_]/g, "\\$&"))
     .order("created_at", { ascending: true })
     .limit(1);

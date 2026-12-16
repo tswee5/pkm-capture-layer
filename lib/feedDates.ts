@@ -74,3 +74,14 @@ export function groupByDay<T>(
 
   return { days, months };
 }
+
+// Time today, date otherwise.
+export function formatSavedDate(dateStr: string): string {
+  const d = new Date(dateStr);
+  const now = new Date();
+  if (d.toDateString() === now.toDateString()) {
+    return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  }
+  const year = d.getFullYear() === now.getFullYear() ? undefined : "numeric";
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year });
+}

@@ -37,6 +37,7 @@ export async function listFolders(supabase: SupabaseLike, userId: string): Promi
     .from("folders")
     .select("id, name, parent_id, articles(count)")
     .eq("user_id", userId)
+    .is("articles.deleted_at", null) // counts only; folders without items stay
     .order("name");
   if (error) throw new Error(error.message);
   return (data ?? []).map(
@@ -56,6 +57,7 @@ export async function countGeneral(supabase: SupabaseLike, userId: string): Prom
     .select("id", { count: "exact", head: true })
     .eq("user_id", userId)
     .is("folder_id", null)
+    .is("deleted_at", null)
     .or(FEED_FILTER);
   if (error) throw new Error(error.message);
   return count ?? 0;
@@ -115,6 +117,7 @@ export async function moveItem(
     .update({ folder_id: folderId })
     .eq("id", itemId)
     .eq("user_id", userId)
+    .is("deleted_at", null)
     .select("id");
   if (error) fail(error);
   if (!data?.length) throw new FolderError("That item no longer exists");

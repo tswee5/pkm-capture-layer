@@ -20,7 +20,7 @@ const DESTINATIONS = [
 // Wide screens: sidebar | list | open item. Tablets: the sidebar shrinks to
 // icons. Phones: one pane at a time above a bottom bar.
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { items, tags, createTag, capture, captureDialog, newNote } = useAppData();
+  const { items, capture, captureDialog, newNote } = useAppData();
   const pathname = usePathname();
   const params = useSearchParams();
   const inboxCount = useMemo(() => items?.filter(inInbox).length ?? 0, [items]);
@@ -106,8 +106,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         className="h-dvh max-h-none w-full md:mx-auto md:mt-24 md:h-fit md:w-lg md:overflow-visible md:rounded-card md:border md:border-border"
       >
         <QuickCapture
-          allTags={tags}
-          onCreateTag={createTag}
           onCapture={async (input) => {
             const error = await capture(input);
             if (!error) captureDialog.current?.close();

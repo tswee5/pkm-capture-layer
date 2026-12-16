@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useAppData } from "@/components/app/AppData";
 import { SettingsIcon } from "@/components/Icons";
 import { createClient } from "@/lib/supabase/client";
@@ -73,6 +74,9 @@ export function SettingsMenu({ placement }: { placement: "sidebar" | "header" })
               )}
             </div>
             <div className="border-t border-border pt-1">
+              <Link href="/purged" onClick={() => setOpen(false)} className={row}>
+                Purged items
+              </Link>
               <button onClick={signOut} className={row}>
                 Sign out
               </button>

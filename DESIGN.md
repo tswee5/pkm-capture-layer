@@ -70,6 +70,13 @@ one. Don't fix that by disabling zoom.
 - **Dialogs use `components/app/Dialog.tsx`.** On a phone, Filter is a bottom
   sheet and Save is full screen, so the keyboard can't cover the fields.
 - **Filters sit behind one button.** Active ones show as removable chips.
+- **An item shows** source and date, title, then my note or an excerpt. Inbox
+  items add exactly three buttons: Deep Dive, Surface, Purge. Everything else
+  is under "⋯" (`ItemMenu`).
+- **Menus use `components/app/Popover.tsx`**, which a scrolling list can't cut
+  off. Longer ones pass `sheet` to become a bottom sheet on phones.
+- **Removing something offers Undo** instead of asking first. Only a deletion
+  that can't be undone asks for confirmation.
 - **Every change says what happened.** A failed save puts the old value back and
   says so; text someone typed is never thrown away.
 
@@ -93,6 +100,6 @@ one. Don't fix that by disabling zoom.
   long URL makes the whole page scroll sideways.
 - **Hiding a control until hover** must be limited to devices that can hover
   (`[@media(hover:hover)]:opacity-0`) and must reappear on keyboard focus.
-- **Depth order is Deep Dive, then Surface.** Use `READING_MODE_ORDER`.
+- **Depth order is Deep Dive, then Surface.** Use `READING_MODE_ORDER` (`lib/depth.ts`).
 - **Focus ring:** comes from `globals.css`. `focus-quiet` turns it off, only for
   a document's own title and body, where the caret shows where you are.

@@ -330,6 +330,7 @@ export async function syncTwitter(
   for (const list of lists) {
     if (list.length === 0) continue;
     const tweetType = list[0].tweetType;
+    // Includes purged bookmarks, so a purged one doesn't come back.
     const { data: existingRows, error: existingError } = await supabase
       .from("articles")
       .select("tweet_id")

@@ -1,5 +1,5 @@
 // Shared by both the server-side metadata fetch (lib/linkMetadata.ts) and
-// client-side display (ItemCard) so titles pulled from page <title>/og:title
+// client-side display (item lists) so titles pulled from page <title>/og:title
 // tags — which are frequently HTML-entity-encoded, e.g. "Dishoom&#x27;s" —
 // render as plain text everywhere, not just on freshly captured items.
 const NAMED_ENTITIES: Record<string, string> = {

@@ -10,7 +10,7 @@ import { ListStatus, PaneHeader, Panes } from "@/components/app/Panes";
 import { useUrlParams } from "@/components/app/useUrlParams";
 import { FolderPicker } from "@/components/FolderPicker";
 import { FolderIcon, LinkIcon, NoteIcon } from "@/components/Icons";
-import { formatSavedDate } from "@/components/ItemCard";
+import { formatSavedDate } from "@/lib/feedDates";
 import { childrenOf, compareNames, pathLabel, pathTo, withDescendants } from "@/lib/folderTree";
 import { decodeHtmlEntities } from "@/lib/htmlEntities";
 import { noteByTitle } from "@/lib/library";
@@ -94,7 +94,13 @@ export function NotesView() {
       onBack={() => close("note")}
       detail={
         noteId ? (
-          <ItemDetail id={noteId} onDeleted={(item) => router.replace(folderHref(item.folder_id ?? "general"))} />
+          <ItemDetail
+            id={noteId}
+            onPurge={(item) => {
+              router.replace(folderHref(item.folder_id ?? "general"));
+              app.purge(item);
+            }}
+          />
         ) : linkTitle ? (
           <p className="text-sm text-text-secondary">
             {items && !target ? `There's no note called "${linkTitle}" yet.` : "Opening note…"}

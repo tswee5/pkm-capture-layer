@@ -5,8 +5,9 @@ import { useAppData } from "@/components/app/AppData";
 import { FilterPanel } from "@/components/app/FilterPanel";
 import { ItemDetail } from "@/components/app/ItemDetail";
 import { ItemRow } from "@/components/app/ItemRow";
-import { ListStatus, PaneHeader, Panes, useChunks } from "@/components/app/Panes";
+import { DayHeading, ListStatus, PaneHeader, Panes, ShortcutHint, useChunks } from "@/components/app/Panes";
 import { send } from "@/components/app/send";
+import { useListTriage } from "@/components/app/useListTriage";
 import { useUrlParams } from "@/components/app/useUrlParams";
 import { groupByDay } from "@/lib/feedDates";
 import { filterChips, filterItems, NO_FILTERS, parseFilters } from "@/lib/library";
@@ -14,8 +15,7 @@ import type { Article } from "@/types";
 
 export function LibraryView() {
   const { items, tags } = useAppData();
-  const { params, open, close, replace } = useUrlParams();
-  const openId = params.get("item");
+  const { params, replace } = useUrlParams();
   const query = params.get("q") ?? "";
   const [text, setText] = useState(query);
   // Which items match, tagged with the search they answer.
@@ -47,12 +47,16 @@ export function LibraryView() {
     return filterItems(items ?? [], filters, tags).filter((a) => !query || ids?.has(a.id));
   }, [items, filters, tags, query, found]);
 
+  const { shown, more } = useChunks(results.length, `${query}|${JSON.stringify(filters)}`);
+  const visible = results.slice(0, shown);
+  const list = useListTriage(visible.map((a) => a.id), filters.depth === "none");
+
   return (
     <Panes
       backLabel="Library"
-      hint="Pick an item to see its details."
-      onBack={() => close("item")}
-      detail={openId && <ItemDetail id={openId} onDeleted={() => replace({ item: null })} />}
+      hint={<ShortcutHint triage />}
+      onBack={list.close}
+      detail={list.openId && <ItemDetail id={list.openId} onDepth={list.onDepth} onPurge={list.onPurge} />}
       list={
         <>
           <PaneHeader title="Library" count={items && search ? results.length : undefined}>
@@ -115,10 +119,13 @@ export function LibraryView() {
           ) : (
             <Results
               key={`${query}|${JSON.stringify(filters)}`} // a new search starts at the top
-              items={results}
-              openId={openId}
+              items={visible}
+              all={results}
+              more={more}
+              openId={list.openId}
               hrefFor={(id) => `/library?${new URLSearchParams({ ...Object.fromEntries(params), item: id })}`}
-              onOpen={(id) => open("item", id)}
+              onOpen={list.open}
+              onPurge={list.onPurge}
             />
           )}
         </>
@@ -127,24 +134,23 @@ export function LibraryView() {
   );
 }
 
-function Results({ items, openId, hrefFor, onOpen }: {
-  items: Article[];
+function Results({ items, all, more, openId, hrefFor, onOpen, onPurge }: {
+  items: Article[]; // the rows drawn so far
+  all: Article[];
+  more: React.ReactNode;
   openId: string | null;
   hrefFor: (id: string) => string;
   onOpen: (id: string) => void;
+  onPurge: (item: Article) => void;
 }) {
   const { dragProps } = useAppData();
-  const { shown, more } = useChunks(items.length);
-  const total = useMemo(() => new Map(groupByDay(items, (a) => a.last_captured_at).days.map((d) => [d.key, d.items.length])), [items]);
-  const { days } = groupByDay(items.slice(0, shown), (a) => a.last_captured_at);
+  const total = useMemo(() => new Map(groupByDay(all, (a) => a.last_captured_at).days.map((d) => [d.key, d.items.length])), [all]);
+  const { days } = groupByDay(items, (a) => a.last_captured_at);
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
       {days.map((day) => (
         <section key={day.key} aria-label={day.label}>
-          <h2 className="sticky top-0 z-10 flex items-baseline gap-2 border-b border-border bg-bg px-4 py-2 text-sm font-semibold">
-            {day.label}
-            <span className="text-xs font-normal tabular-nums text-text-secondary">{total.get(day.key)}</span>
-          </h2>
+          <DayHeading label={day.label} count={total.get(day.key)} />
           <ul>
             {day.items.map((item) => (
               <ItemRow
@@ -153,6 +159,7 @@ function Results({ items, openId, hrefFor, onOpen }: {
                 href={hrefFor(item.id)}
                 selected={item.id === openId}
                 onOpen={() => onOpen(item.id)}
+                onPurge={() => onPurge(item)}
                 dragProps={dragProps({ kind: "item", id: item.id })}
               />
             ))}

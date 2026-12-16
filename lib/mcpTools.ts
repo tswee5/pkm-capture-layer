@@ -115,9 +115,11 @@ async function fetchFullItem(supabase: SupabaseLike, userId: string, id: string)
     .select(ITEM_SELECT)
     .eq("user_id", userId)
     .eq("id", id)
+    .is("deleted_at", null)
     .order("created_at", { foreignTable: "highlights", ascending: true })
-    .single();
+    .maybeSingle();
   if (error) throw new Error(error.message);
+  if (!data) throw new Error("Item not found (it may have been purged in the app)");
   return data as unknown as ItemRow;
 }
 
@@ -150,6 +152,7 @@ export function registerPkmTools(server: McpServerLike, supabase: SupabaseLike, 
         .from("articles")
         .select(ITEM_SELECT)
         .eq("user_id", userId)
+        .is("deleted_at", null)
         .order("last_captured_at", { ascending: false })
         .order("created_at", { foreignTable: "highlights", ascending: true })
         .limit(limit ?? 20);
@@ -209,14 +212,14 @@ export function registerPkmTools(server: McpServerLike, supabase: SupabaseLike, 
     async () => {
       const { data, error } = await supabase
         .from("topics")
-        .select("id, name, parent_id, article_topics(count)")
+        .select("id, name, parent_id, article_topics(article:articles(deleted_at))")
         .eq("user_id", userId)
         .order("name");
       if (error) throw new Error(error.message);
-      const tags = (data ?? []).map((t: { name: string; parent_id: string | null; article_topics?: { count: number }[] }) => ({
+      const tags = (data ?? []).map((t: { name: string; parent_id: string | null; article_topics?: { article: { deleted_at: string | null } | null }[] }) => ({
         name: t.name,
         parent: (data ?? []).find((p: { id: string }) => p.id === t.parent_id)?.name ?? null,
-        item_count: t.article_topics?.[0]?.count ?? 0,
+        item_count: (t.article_topics ?? []).filter((a) => a.article && !a.article.deleted_at).length,
       }));
       return { content: [{ type: "text", text: JSON.stringify(tags, null, 2) }] };
     },
@@ -294,6 +297,7 @@ export function registerPkmTools(server: McpServerLike, supabase: SupabaseLike, 
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
     },
     async ({ id, tags }: { id: string; tags: string[] }) => {
+      await fetchFullItem(supabase, userId, id); // stop before creating tags if it's gone
       const tagIds = await resolveOrCreateTagIds(supabase, userId, tags);
       const { error } = await supabase
         .from("article_topics")

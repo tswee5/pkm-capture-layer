@@ -7,13 +7,31 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { NoteEditor, type NoteDraft } from "@/components/NoteEditor";
-import { READING_MODE_LABELS } from "@/components/ItemCard";
 import { send } from "@/components/app/send";
 import { compareNames, pathLabel, withDescendants } from "@/lib/folderTree";
-import { decodeHtmlEntities } from "@/lib/htmlEntities";
+import { READING_MODE_LABELS } from "@/lib/depth";
+import { isSourceTag } from "@/lib/tags";
 import type { Article, CaptureInput, DepthFlag, Folder, Topic } from "@/types";
 
 export type SyncState = "idle" | "syncing" | "error" | "disconnected";
+// Tags picked lately on this device, newest first.
+const USED_TAGS_KEY = "capture-used-tags";
+function usedTagIds(): string[] {
+  try {
+    const ids = JSON.parse(localStorage.getItem(USED_TAGS_KEY) ?? "[]");
+    return Array.isArray(ids) ? ids.filter((id) => typeof id === "string") : [];
+  } catch {
+    return [];
+  }
+}
+function markTagUsed(id: string) {
+  try {
+    localStorage.setItem(USED_TAGS_KEY, JSON.stringify([id, ...usedTagIds().filter((t) => t !== id)].slice(0, 5)));
+  } catch {
+    // Storage is full or blocked; only the suggested order is affected.
+  }
+}
+
 type Drag = { kind: "item" | "folder"; id: string };
 interface Toast {
   text: string;
@@ -38,7 +56,7 @@ function useAppDataValue(userEmail: string | undefined) {
 
   useEffect(() => {
     if (!toast || toast.error) return; // errors stay until dismissed
-    const timer = setTimeout(() => setToast(null), toast.action ? 8000 : 4000);
+    const timer = setTimeout(() => setToast(null), toast.action ? 10000 : 4000);
     return () => clearTimeout(timer);
   }, [toast]);
 
@@ -93,6 +111,9 @@ function useAppDataValue(userEmail: string | undefined) {
     load();
     syncX(false);
   }, [load, syncX]);
+
+  // "Substack" is shown as a source, so it isn't offered as a topic.
+  const topicTags = useMemo(() => tags.filter((t) => !isSourceTag(t)), [tags]);
 
   // Counted from the items on hand, so moving one updates them at once.
   const folders = useMemo(() => {
@@ -153,23 +174,23 @@ function useAppDataValue(userEmail: string | undefined) {
     });
   };
 
-  const toggleTag = async (id: string, tagId: string, linked: boolean) => {
+  const toggleTag = async (id: string, tag: Topic, linked: boolean) => {
     const topics = items?.find((a) => a.id === id)?.topics ?? [];
-    const tag = tags.find((t) => t.id === tagId);
-    if (linked && !tag) return;
     await change(
       id,
-      { topics: linked ? [...topics, tag!] : topics.filter((t) => t.id !== tagId) },
+      { topics: linked ? [...topics, tag] : topics.filter((t) => t.id !== tag.id) },
       () =>
         linked
-          ? send("/api/articles/link-topic", "POST", { article_id: id, topic_id: tagId })
-          : send(`/api/articles/link-topic?article_id=${id}&topic_id=${tagId}`, "DELETE"),
+          ? send("/api/articles/link-topic", "POST", { article_id: id, topic_id: tag.id })
+          : send(`/api/articles/link-topic?article_id=${id}&topic_id=${tag.id}`, "DELETE"),
       "Couldn't change the tag",
     );
     loadTags();
   };
 
   const createTag = async (name: string): Promise<Topic | void> => {
+    const existing = tags.find((t) => t.name.toLowerCase() === name.toLowerCase());
+    if (existing) return existing; // includes "Substack", which the picker leaves out
     const { data, error } = await send<Topic>("/api/topics", "POST", { name });
     if (error !== null) return say(`Couldn't create the tag: ${error}`, { error: true });
     setTags((prev) => [...prev, data].sort((a, b) => compareNames(a.name, b.name)));
@@ -196,25 +217,48 @@ function useAppDataValue(userEmail: string | undefined) {
     if (ok) say(`Moved to ${pathLabel(folders, folder_id)}`);
   };
 
-  const deleteItem = async (item: Article): Promise<boolean> => {
-    if (!window.confirm(`Delete "${decodeHtmlEntities(item.headline)}"? This can't be undone.`)) return false;
-    const { error } = await send(`/api/articles/${item.id}`, "DELETE");
+  // Back in its old place: the list is kept in saved order.
+  const putBack = (item: Article) =>
+    setItems((prev) =>
+      prev &&
+      [...prev.filter((a) => a.id !== item.id), { ...item, deleted_at: null }].sort((a, b) =>
+        b.last_captured_at.localeCompare(a.last_captured_at),
+      ),
+    );
+
+  const restore = async (item: Article): Promise<boolean> => {
+    setToast(null);
+    const { error } = await send(`/api/articles/${item.id}/restore`, "POST");
     if (error !== null) {
-      say(`Couldn't delete it: ${error}`, { error: true });
+      say(`Couldn't restore it: ${error}`, { error: true });
       return false;
     }
-    setItems((prev) => prev && prev.filter((a) => a.id !== item.id));
+    putBack(item);
+    say("Restored");
     return true;
+  };
+
+  const purge = async (item: Article) => {
+    setItems((prev) => prev && prev.filter((a) => a.id !== item.id));
+    const { error } = await send(`/api/articles/${item.id}`, "DELETE");
+    if (error !== null) {
+      putBack(item);
+      say(`Couldn't purge it: ${error}`, { error: true });
+      return;
+    }
+    say("Moved to Purged items", { action: { label: "Undo", run: () => restore(item) } });
   };
 
   // Returns what went wrong, or null. The form shows it, next to the text.
   const capture = async (input: CaptureInput): Promise<string | null> => {
-    const { data, error } = await send<Article & { merged: boolean }>("/api/articles/upload", "POST", input);
+    const { data, error } = await send<Article & { merged: boolean; restored: boolean }>("/api/articles/upload", "POST", input);
     if (error !== null) return error;
     upsertLocal(data);
     loadTags();
     say(
-      data.merged
+      data.restored
+        ? "Restored from Purged items"
+        : data.merged
         ? "Already saved, so this was added to it"
         : data.depth_flag
           ? `Saved to Library as ${READING_MODE_LABELS[data.depth_flag]}`
@@ -312,14 +356,15 @@ function useAppDataValue(userEmail: string | undefined) {
     drag && dropTarget === (id ?? "root") ? "ring-2 ring-inset ring-accent-text" : "";
 
   return {
-    userEmail, items, tags, folders, loadError, load,
+    userEmail, items, tags: topicTags, folders, loadError, load,
     syncState, syncX,
-    toast, say, dismissToast: () => setToast(null),
+    toast, say, dismissToast: () => setToast(null), undo: () => toast?.action?.run(),
     captureDialog, capture,
     editing, editNote: (note: Article) => setEditing({ note, folderId: null }),
     newNote: (folderId: string | null = null) => setEditing({ note: null, folderId }),
     closeEditor: () => setEditing(null), saveNote,
-    saveNotes, saveTitle, setRead, setDepth, toggleTag, createTag, deleteHighlight, moveItem, deleteItem,
+    saveNotes, saveTitle, setRead, setDepth, toggleTag, createTag, deleteHighlight, moveItem, purge, restore,
+    usedTagIds, markTagUsed,
     createFolder, renameFolder, moveFolder, deleteFolder,
     dropProps, dragProps, dropRing,
   };
@@ -343,8 +388,6 @@ export function AppDataProvider({ userEmail, children }: { userEmail?: string; c
       {editing && (
         <NoteEditor
           note={editing.note}
-          allTags={app.tags}
-          onCreateTag={app.createTag}
           onSave={app.saveNote}
           onClose={(draftKept) => {
             app.closeEditor();

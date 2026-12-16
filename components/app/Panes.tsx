@@ -12,7 +12,7 @@ export function Panes({ list, detail, backLabel, onBack, hint }: {
   detail: ReactNode | null; // null = nothing open
   backLabel: string;
   onBack: () => void;
-  hint: string;
+  hint: ReactNode;
 }) {
   return (
     <>
@@ -40,7 +40,7 @@ export function Panes({ list, detail, backLabel, onBack, hint }: {
             </main>
           </>
         ) : (
-          <p className="m-auto px-6 text-center text-sm text-text-secondary">{hint}</p>
+          <div className="m-auto px-6 text-center text-sm text-text-secondary">{hint}</div>
         )}
       </section>
     </>
@@ -64,6 +64,36 @@ export function PaneHeader({ title, count, children }: { title: string; count?: 
   );
 }
 
+export function DayHeading({ label, count }: { label: string; count?: number }) {
+  return (
+    <h2 className="sticky top-0 z-10 flex items-baseline gap-2 border-b border-border bg-bg px-4 py-2 text-sm font-semibold">
+      {label}
+      <span className="text-xs font-normal tabular-nums text-text-secondary">{count}</span>
+    </h2>
+  );
+}
+
+export function ShortcutHint({ triage = false }: { triage?: boolean }) {
+  const keys = [
+    ["J / K", "Next or previous"],
+    ...(triage ? [["D", "Deep Dive"], ["S", "Surface"], ["P", "Purge"], ["U", "Undo"]] : []),
+    ["O", "Open original"],
+  ];
+  return (
+    <>
+      <p>Pick an item to see its details.</p>
+      <dl className="mx-auto mt-4 hidden w-fit grid-cols-[auto_auto] gap-x-4 gap-y-2 text-left [@media(hover:hover)]:grid">
+        {keys.map(([key, label]) => (
+          <div key={key} className="contents">
+            <dt><kbd className="rounded border border-border px-1.5 py-0.5 text-xs text-text-primary">{key}</kbd></dt>
+            <dd>{label}</dd>
+          </div>
+        ))}
+      </dl>
+    </>
+  );
+}
+
 // Loading and error states, the same on every screen.
 export function ListStatus() {
   const { items, loadError, load } = useAppData();
@@ -83,22 +113,24 @@ export function ListStatus() {
   return <p className="p-4 text-sm text-text-secondary">Loading…</p>;
 }
 
-// Draws long lists a chunk at a time. Reset it by changing the list's key.
+// Draws long lists a chunk at a time, starting over when resetKey changes.
 const CHUNK = 40;
-export function useChunks(total: number) {
-  const [shown, setShown] = useState(CHUNK);
+export function useChunks(total: number, resetKey = "") {
+  const [state, setState] = useState({ key: resetKey, shown: CHUNK });
+  const shown = state.key === resetKey ? state.shown : CHUNK;
+  const showMore = () => setState({ key: resetKey, shown: shown + CHUNK });
   const more =
     shown < total ? (
       <button
         ref={(el) => {
           if (!el) return;
           const observer = new IntersectionObserver((entries) => {
-            if (entries.some((e) => e.isIntersecting)) setShown((n) => n + CHUNK);
+            if (entries.some((e) => e.isIntersecting)) showMore();
           });
           observer.observe(el);
           return () => observer.disconnect();
         }}
-        onClick={() => setShown((n) => n + CHUNK)}
+        onClick={showMore}
         className="min-h-touch w-full text-sm font-medium text-accent-text hover:underline"
       >
         Show more

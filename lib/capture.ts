@@ -38,6 +38,7 @@ export interface CaptureItemResult {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the full article row, shape varies by select()
   item: any;
   merged: boolean;
+  restored: boolean; // the link had been purged, and saving it brought it back
   quoteAdded: boolean;
   noteAppended: boolean;
 }
@@ -204,7 +205,7 @@ async function mergeIntoExisting(
   existing: any,
   input: CaptureItemInput,
 ): Promise<CaptureItemResult> {
-  const update: Record<string, unknown> = { last_captured_at: new Date().toISOString() };
+  const update: Record<string, unknown> = { last_captured_at: new Date().toISOString(), deleted_at: null };
 
   let noteAppended = false;
   if (input.note && input.note.trim()) {
@@ -228,7 +229,7 @@ async function mergeIntoExisting(
   await applyTags(supabase, existing.user_id, existing.id, input.tag_ids, input.tag_names);
 
   const item = await fetchFullArticle(supabase, existing.id);
-  return { item, merged: true, quoteAdded, noteAppended };
+  return { item, merged: true, restored: !!existing.deleted_at, quoteAdded, noteAppended };
 }
 
 export async function captureItem(
@@ -321,5 +322,5 @@ export async function captureItem(
   await applyTags(supabase, userId, inserted.id, input.tag_ids, input.tag_names);
 
   const item = await fetchFullArticle(supabase, inserted.id);
-  return { item, merged: false, quoteAdded, noteAppended: false };
+  return { item, merged: false, restored: false, quoteAdded, noteAppended: false };
 }

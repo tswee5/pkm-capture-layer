@@ -11,7 +11,7 @@ export async function GET() {
 
   const { data, error } = await supabase
     .from("topics")
-    .select("*, article_topics(article_id)")
+    .select("*, article_topics(article_id, article:articles(deleted_at))")
     .order("name");
 
   if (error) {
@@ -26,7 +26,9 @@ export async function GET() {
     const items = new Set(
       rows
         .filter((t) => family.has(t.id))
-        .flatMap((t) => (t.article_topics ?? []).map((a: { article_id: string }) => a.article_id)),
+        .flatMap((t) => (t.article_topics ?? [])
+            .filter((a: { article: { deleted_at: string | null } | null }) => a.article && !a.article.deleted_at)
+            .map((a: { article_id: string }) => a.article_id)),
     );
     return { ...topic, article_count: items.size, article_topics: undefined };
   });
