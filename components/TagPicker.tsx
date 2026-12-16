@@ -29,7 +29,9 @@ export function TagPicker({ allTags, selectedTagIds, onToggleTag, onCreateTag, a
       className="relative"
       onKeyDown={(e) => {
         if (open && e.key === "Escape") {
-          e.stopPropagation(); // the note editor also closes on Escape
+          // Close only this menu, not the dialog or editor around it.
+          e.preventDefault();
+          e.stopPropagation();
           setOpen(false);
         }
       }}
@@ -38,7 +40,7 @@ export function TagPicker({ allTags, selectedTagIds, onToggleTag, onCreateTag, a
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="min-h-[32px] rounded-full border border-border px-3 py-1 text-xs font-medium text-text-secondary hover:border-accent hover:text-text-primary"
+        className="min-h-[32px] pointer-coarse:min-h-touch rounded-full border border-border px-3 py-1 text-xs font-medium text-text-secondary hover:border-accent hover:text-text-primary"
       >
         {selectedTagIds.size > 0 ? `${selectedTagIds.size} tag${selectedTagIds.size > 1 ? "s" : ""}` : "+ Tag"}
       </button>

@@ -53,7 +53,7 @@ export function FolderPicker({
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         title={label ? undefined : `Folder: ${path.map((f) => f.name).join(" / ") || rootLabel}`}
-        className="flex min-h-[32px] max-w-48 items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs font-medium text-text-secondary hover:border-accent hover:text-text-primary"
+        className="flex min-h-[32px] pointer-coarse:min-h-touch max-w-48 items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs font-medium text-text-secondary hover:border-accent hover:text-text-primary"
       >
         <FolderIcon className="h-3.5 w-3.5 shrink-0" />
         <span className="truncate">{label ?? name}</span>

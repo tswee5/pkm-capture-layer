@@ -12,7 +12,7 @@ export async function GET(request: Request) {
   const savedState = cookieStore.get("gmail_oauth_state")?.value;
 
   if (!code || !state || state !== savedState) {
-    return NextResponse.redirect(`${appUrl}/dashboard?error=gmail_auth`);
+    return NextResponse.redirect(`${appUrl}/inbox?error=gmail_auth`);
   }
 
   cookieStore.delete("gmail_oauth_state");
@@ -37,7 +37,7 @@ export async function GET(request: Request) {
 
   if (!tokenRes.ok) {
     console.error("Gmail token exchange failed:", await tokenRes.text());
-    return NextResponse.redirect(`${appUrl}/dashboard?error=gmail_token`);
+    return NextResponse.redirect(`${appUrl}/inbox?error=gmail_token`);
   }
 
   const tokens: {
@@ -57,5 +57,5 @@ export async function GET(request: Request) {
     { onConflict: "user_id,provider", ignoreDuplicates: false },
   );
 
-  return NextResponse.redirect(`${appUrl}/dashboard`);
+  return NextResponse.redirect(`${appUrl}/inbox`);
 }

@@ -37,7 +37,7 @@ export default function LoginPage() {
         setError(signInError.message);
         return;
       }
-      window.location.href = "/dashboard";
+      window.location.href = "/inbox";
     } finally {
       setSubmitting(false);
     }

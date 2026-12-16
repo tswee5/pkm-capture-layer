@@ -1,12 +1,12 @@
 // [[Note title]] links in note Markdown. A remark plugin that turns them into
-// links to /folders?title=…, which finds the note by title. It works on parsed
+// links to /notes?title=…, which finds the note by title. It works on parsed
 // text, so [[…]] inside code is left alone.
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type MdNode = any;
 
 const WIKI_LINK = /\[\[([^[\]\n]+)\]\]/g;
-export const WIKI_LINK_PREFIX = "/folders?title=";
+export const WIKI_LINK_PREFIX = "/notes?title=";
 
 function splitText(value: string): MdNode[] | null {
   const out: MdNode[] = [];

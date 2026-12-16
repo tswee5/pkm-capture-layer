@@ -42,7 +42,7 @@ export default function UpdatePasswordPage() {
       }
       setDone(true);
       setTimeout(() => {
-        window.location.href = "/dashboard";
+        window.location.href = "/inbox";
       }, 1500);
     } finally {
       setSubmitting(false);

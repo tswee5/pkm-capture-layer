@@ -9,6 +9,7 @@
 // relatively (../../lib/capture.js), same constraint as linkMetadata.ts.
 
 import { canonicalizeUrl } from "./canonicalUrl";
+import { detectOrigin } from "./itemSource";
 import { fetchLinkMetadata } from "./linkMetadata";
 import { syncTwitterQuietly } from "./twitter";
 import type { DepthFlag } from "../types";
@@ -291,6 +292,11 @@ export async function captureItem(
       og_image_url: metaResult.imageUrl,
       og_description: metaResult.description,
       domain: metaResult.domain,
+      origin: detectOrigin({
+        domain: metaResult.domain,
+        fromSubstack: metaResult.fromSubstack,
+        tagNames: input.tag_names,
+      }),
       extracted_text: metaResult.extractedText,
       personal_notes: input.note?.trim() || null,
       depth_flag: input.depth_flag ?? null,

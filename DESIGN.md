@@ -54,6 +54,25 @@ Geist throughout. Four sizes cover almost everything.
 **Fields are always 16px.** iPhones zoom the whole page when you tap a smaller
 one. Don't fix that by disabling zoom.
 
+## Layout
+
+| Width | What you see |
+|---|---|
+| Under 768px | One pane at a time, with a bottom bar and "+" |
+| 768px and up | Icon rail, list, open item |
+| 1024px and up | Sidebar with folders, list, open item |
+
+- **Each pane scrolls on its own**, and the page itself never scrolls. A pane
+  hidden on a phone stays mounted, so the list keeps its place.
+- **Every screen uses `Panes` and `PaneHeader`** (`components/app/Panes.tsx`),
+  which also place Settings and the loading and error states.
+- **Opening an item changes the URL**, so Back returns to the list.
+- **Dialogs use `components/app/Dialog.tsx`.** On a phone, Filter is a bottom
+  sheet and Save is full screen, so the keyboard can't cover the fields.
+- **Filters sit behind one button.** Active ones show as removable chips.
+- **Every change says what happened.** A failed save puts the old value back and
+  says so; text someone typed is never thrown away.
+
 ## Spacing and shape
 
 - Spacing uses Tailwind's 4px steps (`gap-2` = 8px, `p-4` = 16px).

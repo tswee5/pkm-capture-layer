@@ -12,7 +12,7 @@ export async function GET(request: Request) {
   const storedState = cookieStore.get("twitter_oauth_state")?.value;
 
   if (!code || !state || state !== storedState || !storedVerifier) {
-    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/dashboard?error=twitter_auth`);
+    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/inbox?error=twitter_auth`);
   }
 
   const credentials = Buffer.from(
@@ -36,7 +36,7 @@ export async function GET(request: Request) {
 
   if (!tokenRes.ok) {
     console.error("Twitter token exchange failed:", tokenRes.status, await tokenRes.text());
-    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/dashboard?error=twitter_token`);
+    return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/inbox?error=twitter_token`);
   }
 
   const tokens: { access_token: string; refresh_token?: string; expires_in?: number } =
@@ -61,5 +61,5 @@ export async function GET(request: Request) {
   cookieStore.delete("twitter_code_verifier");
   cookieStore.delete("twitter_oauth_state");
 
-  return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/dashboard`);
+  return NextResponse.redirect(`${process.env.NEXT_PUBLIC_APP_URL}/inbox`);
 }

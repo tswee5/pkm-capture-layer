@@ -10,12 +10,12 @@ const render = (markdown: string) =>
 describe("remarkWikiLinks", () => {
   it("links [[Title]], including punctuation in the title", () => {
     expect(render("see [[3.2 Retrieval (RAG)]] now")).toBe(
-      '<p>see <a href="/folders?title=3.2%20Retrieval%20(RAG)">3.2 Retrieval (RAG)</a> now</p>',
+      '<p>see <a href="/notes?title=3.2%20Retrieval%20(RAG)">3.2 Retrieval (RAG)</a> now</p>',
     );
   });
 
   it("links brackets that Drive's editor escaped", () => {
-    expect(render("- \\[\\[1.3 Neural networks\\]\\]")).toContain('href="/folders?title=1.3%20Neural%20networks"');
+    expect(render("- \\[\\[1.3 Neural networks\\]\\]")).toContain('href="/notes?title=1.3%20Neural%20networks"');
   });
 
   it("supports [[Title|label]] and [[Title#heading]]", () => {

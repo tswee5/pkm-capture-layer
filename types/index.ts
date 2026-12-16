@@ -54,10 +54,11 @@ export interface Article {
   og_image_url: string | null;
   og_description: string | null;
   domain: string | null;
-  extracted_text: string | null;
+  origin: string | null; // "substack"; null = a plain website (see lib/itemSource.ts)
+  extracted_text?: string | null; // left out of list responses
   canonical_url: string | null;
   last_captured_at: string;
-  highlights_text: string | null;
+  highlights_text?: string | null;
   read_at: string | null;
   note_edited_at: string | null;
   folder_id: string | null; // null = General

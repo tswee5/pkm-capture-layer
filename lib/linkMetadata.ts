@@ -11,6 +11,7 @@ export interface LinkMetadata {
   domain: string;
   extractedText: string | null;
   finalUrl: string | null;
+  fromSubstack?: boolean;
 }
 
 function metaContent(html: string, attr: "property" | "name", key: string): string | null {
@@ -80,7 +81,11 @@ export async function fetchLinkMetadata(url: string): Promise<LinkMetadata> {
     }
     const extractedText = extractReadableText(html);
 
-    return { title, description, imageUrl, domain, extractedText, finalUrl };
+    // Every Substack site, custom domains included, loads its own scripts from
+    // here. Looking only at script/link tags skips pages that merely link to one.
+    const fromSubstack = /<(?:script|link)[^>]+substackcdn\.com/i.test(html);
+
+    return { title, description, imageUrl, domain, extractedText, finalUrl, fromSubstack };
   } catch {
     return { title: null, description: null, imageUrl: null, domain, extractedText: null, finalUrl: null };
   }

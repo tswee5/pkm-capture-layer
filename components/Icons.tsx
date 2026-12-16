@@ -21,3 +21,29 @@ export function LinkIcon({ className = "h-5 w-5" }: { className?: string }) {
     </svg>
   );
 }
+
+function Outline({ className = "h-5 w-5", d }: { className?: string; d: string }) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" className={className} aria-hidden="true">
+      <path d={d} />
+    </svg>
+  );
+}
+
+type IconProps = { className?: string };
+
+export const InboxIcon = (p: IconProps) => (
+  <Outline {...p} d="M3 11.5 5 4.5h10l2 7v4H3v-4Zm0 0h4l1 2h4l1-2h4" />
+);
+export const LibraryIcon = (p: IconProps) => <Outline {...p} d="M4 4v12M8 4v12M11.5 4.5l4 11.5" />;
+export const PlusIcon = (p: IconProps) => <Outline {...p} d="M10 4v12M4 10h12" />;
+export const BackIcon = (p: IconProps) => <Outline {...p} d="M12.5 4.5 7 10l5.5 5.5" />;
+export const OpenIcon = (p: IconProps) => <Outline {...p} d="M8 5H5v10h10v-3M11 4.5h4.5V9M15.5 4.5 9.5 10.5" />;
+export const FilterIcon = (p: IconProps) => <Outline {...p} d="M3.5 6h13M6 10h8M8.5 14h3" />;
+export const SettingsIcon = ({ className = "h-5 w-5" }: IconProps) => (
+  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" className={className} aria-hidden="true">
+    <circle cx="10" cy="10" r="2.5" />
+    <circle cx="10" cy="10" r="5.5" />
+    <path d="M10 2v2.5M10 15.5V18M2 10h2.5M15.5 10H18M4.3 4.3l1.8 1.8M13.9 13.9l1.8 1.8M4.3 15.7l1.8-1.8M13.9 6.1l1.8-1.8" />
+  </svg>
+);

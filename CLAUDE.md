@@ -3,9 +3,22 @@
 # PKM Capture Layer — Standing Orders
 
 ## What this app is
-A personal save-for-later / inventory tool, Sublime.app-inspired. The primary (and as of 2026-11-09, only UI-surfaced) journey is: paste a link, optionally add a note, assign tags, done. There is no triage gate — nothing added is treated as noise, so there's no keep/purge decision to make. The one classification that survived is reading mode (DB column `depth_flag`, values `surface`/`deep`) relabeled in the UI as **Surface** vs **Deep Dive** (was "Reference" until 2026-12-14; Surface = skim / engage via chat). The MCP tools still use `reference`/`deep_dive` as their enum values — that's an API contract, don't rename it.
+A personal save-for-later / inventory tool, Sublime.app-inspired. The primary journey is: paste a link, done; a note, quote, tags and depth are optional. Saved links wait in the **Inbox** until the user picks a depth (DB column `depth_flag`, values `surface`/`deep`), shown in the UI as **Surface** (skim / engage via chat) or **Deep Dive**. Sorting is the user's choice and never automatic. The MCP tools still use `reference`/`deep_dive` as their enum values — that's an API contract, don't rename it.
 
-The dashboard (`app/dashboard/DashboardClient.tsx`) is a single unified feed, not tabs: a persistent `QuickCapture` bar at the top (URL + inline note/tag/reading-mode entry), a `FilterBar` (search + reading-mode chips + tag chips), and a list of `ItemCard`s. `TagPicker` is the shared tag-assign dropdown used by both. The feed queries manual items plus X bookmarks (never likes) — see "X (Twitter) bookmarks are back in the feed" below.
+### Screens (redesigned 2026-12-15)
+`app/(app)/layout.tsx` checks the login and wraps three pages in one shared shell:
+- `/inbox` (default): links and X bookmarks with no depth, newest first, grouped by day, then source. Notes never appear here.
+- `/library`: everything saved, including `feed_hidden` notes, with search and filters.
+- `/notes`: folders and documents. `?folder=<id|general>`, `?note=<id>`, `?title=<title>` (`[[links]]`).
+
+`/dashboard` and `/folders` redirect here (`next.config.ts`), query string included.
+- `components/app/AppData.tsx` holds the only client copy of items, tags and folders, plus **every mutation**. Views read it with `useAppData()`; don't fetch or write from a view. Changes show at once and revert with a message if saving fails.
+- It loads all items once via `/api/articles?feed=1&all=1`. That route lists its columns (`LIST_COLUMNS`) to leave out large search text: a new column the UI needs must be added there. It also pages past Supabase's silent 1000-row limit.
+- Filtering, grouping and Inbox rules are pure functions in `lib/library.ts` (tested). Filters and the open item live in the URL (`components/app/useUrlParams.ts`).
+- `components/app/send.ts` is the fetch wrapper. An expired login answers API calls with a redirect to the login page, which it reports as an error rather than success.
+- **Source** is separate from topic tags: `lib/itemSource.ts` works it out from `source`, `domain` and `articles.origin` (migration 0011, additive). `origin = 'substack'` marks Substack posts on custom domains. The stored "Substack" tag was left alone.
+
+Sections below that mention the feed, dashboard or `DashboardClient` describe behavior from before this redesign; the data rules in them still hold.
 
 ### Gmail/Twitter ingestion is now dormant, not deleted
 Per explicit user decision on 2026-11-09: the feed should only ever show links the user adds themselves, not auto-pulled TLDR/Twitter content. The Gmail OAuth + TLDR parser (`lib/gmail.ts`, `lib/parseTLDR.ts`, `/api/auth/gmail*`, `/api/sync/gmail*`) and Twitter OAuth + sync (`lib/twitter.ts`, `/api/auth/twitter*`, `/api/sync/twitter`) are all still fully intact and functional — they are just no longer wired into any UI (no connect/sync buttons exist anymore in `DashboardClient`). Historical TLDR/Twitter rows already in `articles` were **not deleted**; they're simply excluded by the `source = 'manual'` filter the dashboard always applies. If this ever needs to come back, the backend needs no changes — only new UI wiring.
@@ -69,7 +82,7 @@ Per user request, the feed also holds notes they write in the app, mixed in with
 - MCP: `create_note`, plus `search_saved_items` `kind`, and `update_saved_item` edits notes.
 
 ### Folders and nested tags (2026-12-15)
-`/folders` (`app/folders/`) is a Drive-style browser for notes, links and X bookmarks.
+Folders are browsed at `/notes` (`components/app/NotesView.tsx`).
 Migration 0010. Pure tree helpers: `lib/folderTree.ts`; all folder writes: `lib/folders.ts`
 (shared by `/api/folders*`, `/api/articles/folder` and the MCP tools).
 - An item is in **at most one** folder (`articles.folder_id`). Null = **General**, which
@@ -83,25 +96,18 @@ Migration 0010. Pure tree helpers: `lib/folderTree.ts`; all folder writes: `lib/
 - **Nested tags**: `topics.parent_id`. The name carries the hierarchy: inserting
   "AI - Models" nests it under "AI" via a DB trigger, so every tag-creating path gets it.
   Filtering by a parent includes its children (feed and MCP), and `/api/topics` counts do too.
-- `[[Note title]]` in any note links to it (`lib/wikiLinks.ts` → `/folders?title=…`).
+- `[[Note title]]` in any note links to it (`lib/wikiLinks.ts` → `/notes?title=…`).
 
 ### Read state + title editing
 `articles.read_at` (null = unread; migration 0008). Toggled per card
 (`○ Unread` / `✓ Read` in the footer, or the ⋯ menu), via
-`/api/articles/triage` `{ read: boolean }`; `FilterBar` has two segmented toggles (2026-12-14):
-**Status** All / Unread / Read (`?read=unread|read`) and **Depth** All / Deep Dive /
-Surface / Unsorted (`?depth_flag=deep|surface|none`; `none` = `depth_flag is null`).
-Combined, they answer "deep dives I've done" (Read + Deep Dive) vs "want to deep dive"
-(Unread + Deep Dive). The client re-applies both filters locally so toggling a card
-drops it out of a filtered view immediately.
+`/api/articles/triage` `{ read: boolean }`. Status and Depth are Library filters;
+combined, they answer "deep dives I've done" (Read + Deep Dive) vs "want to deep dive"
+(Unread + Deep Dive). Notes have neither, so either filter hides them.
 
-### Timeline date markers (2026-12-14)
-The feed is grouped by local day of `last_captured_at` (the sort key — a re-shared
-link moves to the day it was last captured) via `lib/feedDates.ts` `groupByDay()`
-(tested in `tests/lib/feedDates.test.ts`). Each day gets a sticky divider ("Today",
-"Yesterday", "Tue, Dec 8", year added for prior years) with an item count; each month
-gets a heading with an `id="month-YYYY-MM"` anchor, and a "Jump to" row of month chips
-(shown when the feed spans 2+ months) scrolls to them.
+### Date groups
+Lists are grouped by local day of `last_captured_at` (the sort key — a re-shared link
+moves to the day it was last captured) via `lib/feedDates.ts` `groupByDay()`.
 
 Read cards are **not** dimmed (user request 2026-12-14) — the green ✓ Read button is the only read indicator. Titles are editable via the
 pencil next to the title (always visible on mobile, on hover on desktop) or
@@ -351,7 +357,7 @@ Twitter integration is fully working as of 2026-08-25 (connect, sync, likes/book
 ## Mobile
 - `app/layout.tsx` previously had **no viewport meta export at all** — the app rendered at desktop width on phones and scaled down, which no amount of responsive CSS could fix on its own. Fixed via `export const viewport: Viewport = { width: "device-width", initialScale: 1, ... }`. If mobile layout issues resurface, verify this wasn't reverted before chasing CSS.
 - Form inputs/textareas need `text-base` (16px) minimum — anything smaller triggers Safari's auto-zoom-on-focus on iOS.
-- `TopicSidebar` is a slide-over drawer below the `md` breakpoint (hamburger toggle in the header), not a persistent column.
+- Below `md` the app shows one pane at a time with a bottom bar; see "Layout" in `DESIGN.md`.
 
 ## Tech debt
 - **Google OAuth client is in "Testing" publish status.** Refresh tokens for restricted/sensitive scopes (incl. `gmail.readonly`) issued under Testing status expire after 7 days regardless of use, forcing a full manual reconnect on that cadence — this is a Google policy tied to publish status, not an app bug. `getValidGmailAccessToken` (`lib/gmail.ts`) already auto-refreshes access tokens from the stored refresh token on every sync, so once this is fixed no further code change is needed. Fix: Google Cloud Console → OAuth consent screen ("Google Auth Platform" → Audience) → change Publishing status from Testing to **In production**. Single-user app, so no formal verification is required to do this — the "Google hasn't verified this app" warning will still show on any *new* consent grant (harmless, click Continue), but refresh tokens will stop expiring on the 7-day cycle.
